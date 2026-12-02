@@ -90,7 +90,15 @@ def main() -> None:
         sys.exit(1)
 
     repo_dir = Path(sys.argv[1]).resolve()
-    base_url = sys.argv[2] if len(sys.argv) >= 3 else ""
+    base_url = sys.argv[2].rstrip("/") if len(sys.argv) >= 3 else ""
+
+    if base_url:
+        for json_file in repo_dir.rglob("*.json"):
+            content = json_file.read_text(encoding="utf-8")
+            if "{{BASE_URL}}" in content:
+                json_file.write_text(
+                    content.replace("{{BASE_URL}}", base_url), encoding="utf-8"
+                )
 
     packages_data = build_packages(repo_dir, base_url)
 

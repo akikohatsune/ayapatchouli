@@ -1,5 +1,6 @@
 {
   "minVersion": "0.1",
+  "headerImage": "{{BASE_URL}}/banners/featured.jpg",
   "tintColor": "#1d9bf0",
   "class": "DepictionTabView",
   "tabs": [
