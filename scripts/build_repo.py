@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 
-RELEASE_HEADER = """Origin: AyaPatchouli Repo
-Label: AyaPatchouli Repo
+RELEASE_HEADER = """Origin: Aya's PatchouliDatabase
+Label: Aya's PatchouliDatabase
 Suite: stable
 Version: 1.0
 Codename: ios
