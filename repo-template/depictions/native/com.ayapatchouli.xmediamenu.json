@@ -15,7 +15,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "Thêm nút **•••** kèm menu kéo xuống gọn nhẹ ở góc trên bên phải khi xem ảnh, GIF hoặc video trên **X (Twitter)** + tích hợp **chặn quảng cáo (AdBlocker)**.\n\n- Tải ảnh chất lượng gốc (`name=orig`) trực tiếp vào Thư viện Ảnh\n- Tải GIF và Video (hỗ trợ chọn độ phân giải MP4)\n- Sao chép link media nhanh\n- Chặn bài đăng tài trợ (Promoted Tweets), quảng cáo trong bình luận, xu hướng quảng cáo & quảng cáo trước video\n- Không dùng Share Sheet nên tránh tình trạng đứng/treo trên iOS 15"
+          "markdown": "Thêm nút **•••** kèm menu kéo xuống gọn nhẹ ở góc trên bên phải khi xem ảnh, GIF hoặc video trên **X (Twitter)**.\n\n- Tải ảnh chất lượng gốc (`name=orig`) trực tiếp vào Thư viện Ảnh\n- Tải GIF và Video (hỗ trợ chọn độ phân giải MP4)\n- Sao chép link media nhanh\n- Không dùng Share Sheet nên tránh tình trạng đứng/treo trên iOS 15"
         },
         {
           "class": "DepictionSeparatorView"
@@ -23,7 +23,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Phiên bản",
-          "text": "1.2.0"
+          "text": "1.2.1"
         },
         {
           "class": "DepictionTableTextView",

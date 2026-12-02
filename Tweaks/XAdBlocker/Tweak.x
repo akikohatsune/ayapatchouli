@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
 
-@protocol XMMTrackableItem <NSObject>
+@protocol XABTrackableItem <NSObject>
 @optional
 - (BOOL)isPromoted;
 - (BOOL)isAd;
@@ -10,7 +10,7 @@
 - (id)statusViewModel;
 @end
 
-static BOOL XMMObjectIsPromoted(id _Nullable obj) {
+static BOOL XABObjectIsPromoted(id _Nullable obj) {
     if (!obj) return NO;
 
     NSString *clsName = NSStringFromClass([obj class]);
@@ -22,14 +22,14 @@ static BOOL XMMObjectIsPromoted(id _Nullable obj) {
     }
 
     @try {
-        if ([obj respondsToSelector:@selector(isPromoted)] && [(id<XMMTrackableItem>)obj isPromoted]) {
+        if ([obj respondsToSelector:@selector(isPromoted)] && [(id<XABTrackableItem>)obj isPromoted]) {
             return YES;
         }
-        if ([obj respondsToSelector:@selector(isAd)] && [(id<XMMTrackableItem>)obj isAd]) {
+        if ([obj respondsToSelector:@selector(isAd)] && [(id<XABTrackableItem>)obj isAd]) {
             return YES;
         }
         if ([obj respondsToSelector:@selector(promotedContent)]) {
-            id promo = [(id<XMMTrackableItem>)obj promotedContent];
+            id promo = [(id<XABTrackableItem>)obj promotedContent];
             if (promo != nil) {
                 return YES;
             }
@@ -40,21 +40,21 @@ static BOOL XMMObjectIsPromoted(id _Nullable obj) {
     return NO;
 }
 
-static BOOL XMMIsPromotedTimelineItem(id _Nullable item) {
+static BOOL XABIsPromotedTimelineItem(id _Nullable item) {
     if (!item) return NO;
-    if (XMMObjectIsPromoted(item)) return YES;
+    if (XABObjectIsPromoted(item)) return YES;
 
     @try {
         if ([item respondsToSelector:@selector(status)]) {
-            id status = [(id<XMMTrackableItem>)item status];
-            if (XMMObjectIsPromoted(status)) return YES;
+            id status = [(id<XABTrackableItem>)item status];
+            if (XABObjectIsPromoted(status)) return YES;
         }
         if ([item respondsToSelector:@selector(statusViewModel)]) {
-            id svm = [(id<XMMTrackableItem>)item statusViewModel];
-            if (XMMObjectIsPromoted(svm)) return YES;
+            id svm = [(id<XABTrackableItem>)item statusViewModel];
+            if (XABObjectIsPromoted(svm)) return YES;
             if ([svm respondsToSelector:@selector(status)]) {
-                id status = [(id<XMMTrackableItem>)svm status];
-                if (XMMObjectIsPromoted(status)) return YES;
+                id status = [(id<XABTrackableItem>)svm status];
+                if (XABObjectIsPromoted(status)) return YES;
             }
         }
     } @catch (__unused NSException *e) {
@@ -63,7 +63,7 @@ static BOOL XMMIsPromotedTimelineItem(id _Nullable item) {
     return NO;
 }
 
-static NSArray *XMMFilterPromotedSections(NSArray *sections) {
+static NSArray *XABFilterPromotedSections(NSArray *sections) {
     if (![sections isKindOfClass:[NSArray class]] || sections.count == 0) {
         return sections;
     }
@@ -76,7 +76,7 @@ static NSArray *XMMFilterPromotedSections(NSArray *sections) {
             NSArray *items = (NSArray *)section;
             NSMutableArray *cleanItems = [NSMutableArray arrayWithCapacity:items.count];
             for (id item in items) {
-                if (XMMIsPromotedTimelineItem(item)) {
+                if (XABIsPromotedTimelineItem(item)) {
                     modified = YES;
                     continue;
                 }
@@ -85,7 +85,6 @@ static NSArray *XMMFilterPromotedSections(NSArray *sections) {
             if (cleanItems.count > 0 || items.count == 0) {
                 [filteredSections addObject:cleanItems];
             } else {
-                // Entire section was an ad-only section; drop it cleanly
                 modified = YES;
             }
         } else {
@@ -100,7 +99,7 @@ static NSArray *XMMFilterPromotedSections(NSArray *sections) {
 %hook TFNItemsDataViewController
 
 - (void)setSections:(NSArray *)sections {
-    %orig(XMMFilterPromotedSections(sections));
+    %orig(XABFilterPromotedSections(sections));
 }
 
 %end

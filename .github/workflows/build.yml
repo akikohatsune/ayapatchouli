@@ -33,9 +33,10 @@ jobs:
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
-      - name: Build rootless .deb
+      - name: Build rootless .debs
         run: |
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          make -C Tweaks/XAdBlocker package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
 
       - name: Assemble APT repository
         env:
@@ -45,6 +46,7 @@ jobs:
           mkdir -p public/debs
           cp -R repo-template/. public/
           cp packages/*.deb public/debs/
+          cp Tweaks/XAdBlocker/packages/*.deb public/debs/
           # Fetch latest rootless TrollDecrypt .deb from GitHub Releases
           TD_URL=$(curl -fsSL https://api.github.com/repos/donato-fiore/TrollDecrypt/releases/latest | python3 -c "import sys, json; assets = json.load(sys.stdin).get('assets', []); print(next((a['browser_download_url'] for a in assets if a['name'].endswith('iphoneos-arm64.deb')), ''))")
           if [ -n "$TD_URL" ]; then

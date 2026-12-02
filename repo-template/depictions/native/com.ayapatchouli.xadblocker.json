@@ -1,0 +1,56 @@
+{
+  "minVersion": "0.1",
+  "headerImage": "{{BASE_URL}}/banners/featured.jpg",
+  "tintColor": "#e11d48",
+  "class": "DepictionTabView",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Chi tiết",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "XAdBlocker",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Tweak chặn quảng cáo gọn nhẹ dành riêng cho **X (Twitter)** trên iOS 15+ (Dopamine Rootless).\n\n- Chặn bài đăng tài trợ (**Promoted Tweets**) trên trang chủ, tìm kiếm và trang cá nhân\n- Chặn quảng cáo xen giữa các bình luận (Reply Ads)\n- Chặn xu hướng tài trợ (Promoted Trends)\n- Tắt quảng cáo phát trước video (Dynamic Video Pre-roll Ads)"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Phiên bản",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Hỗ trợ",
+          "text": "iOS 15.0+ (Dopamine Rootless)"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Ứng dụng",
+          "text": "X / Twitter (com.atebits.Tweetie2)"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Thay đổi",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Tách riêng thành tweak độc lập `com.ayapatchouli.xadblocker` cho Dopamine rootless (iOS 15+)."
+        }
+      ]
+    }
+  ]
+}
