@@ -1,8 +1,8 @@
 Package: com.ayapatchouli.xmediamenu
 Name: XMediaMenu
-Version: 1.1.0
+Version: 1.2.0
 Architecture: iphoneos-arm
-Description: Thêm nút ba chấm (...) trong trình xem ảnh/GIF/video của X (Twitter) để tải trực tiếp vào Ảnh mà không cần Share Sheet.
+Description: Thêm nút ba chấm (...) tải ảnh/GIF/video không cần Share Sheet + chặn quảng cáo (AdBlocker) cho X (Twitter) trên iOS 15+.
 Maintainer: AyaPatchouli
 Author: AyaPatchouli
 Section: Tweaks
