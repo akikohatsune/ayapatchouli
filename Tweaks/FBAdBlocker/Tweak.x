@@ -611,7 +611,7 @@ static void FBABEvaluateAndHideCell(UICollectionViewCell *cell) {
 - (void)setRenderer:(id)renderer {
     %orig;
     if (renderer && FBABRendererIsSponsored(renderer)) {
-        __weak CALayer *weakLayer = self;
+        __weak CALayer *weakLayer = (CALayer *)self;
         dispatch_async(dispatch_get_main_queue(), ^{
             CALayer *layer = weakLayer;
             while (layer) {
@@ -635,7 +635,7 @@ static void FBABEvaluateAndHideCell(UICollectionViewCell *cell) {
 - (void)setRenderer:(id)renderer {
     %orig;
     if (renderer && FBABRendererIsSponsored(renderer)) {
-        __weak UIView *weakView = self;
+        __weak UIView *weakView = (UIView *)self;
         dispatch_async(dispatch_get_main_queue(), ^{
             UICollectionViewCell *cell = FBABEnclosingCollectionViewCell(weakView);
             if (cell) {
