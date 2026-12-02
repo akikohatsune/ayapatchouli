@@ -1,0 +1,55 @@
+{
+  "minVersion": "0.1",
+  "tintColor": "#1d9bf0",
+  "class": "DepictionTabView",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Chi tiết",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "XMediaMenu",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Thêm nút **•••** kèm menu kéo xuống gọn nhẹ ở góc trên bên phải khi xem ảnh, GIF hoặc video trên **X (Twitter)**.\n\n- Tải ảnh chất lượng gốc (`name=orig`) trực tiếp vào Thư viện Ảnh\n- Tải GIF và Video (hỗ trợ chọn độ phân giải MP4)\n- Sao chép link media nhanh\n- Không dùng Share Sheet nên tránh tình trạng đứng/treo trên iOS 15"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Phiên bản",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Hỗ trợ",
+          "text": "iOS 15.0+ (Dopamine Rootless)"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Ứng dụng",
+          "text": "X / Twitter (com.atebits.Tweetie2)"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Thay đổi",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Phát hành bản đầu tiên cho Dopamine rootless (iOS 15+).\n- Thêm nút `•••` kèm `UIMenu` tải ảnh gốc, GIF, video (có chọn độ phân giải) và sao chép link."
+        }
+      ]
+    }
+  ]
+}

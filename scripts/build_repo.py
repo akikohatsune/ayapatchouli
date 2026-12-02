@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""
+Generates APT repository metadata (Packages, Packages.gz, Packages.bz2,
+Packages.xz, and Release) for Sileo & Zebra (Dopamine rootless compatible).
+"""
+
+import bz2
+import gzip
+import hashlib
+import lzma
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+RELEASE_HEADER = """Origin: AyaPatchouli Repo
+Label: AyaPatchouli Repo
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: Repo tweak iOS rootless cho Dopamine (XMediaMenu)
+"""
+
+
+def hash_bytes(data: bytes) -> tuple[str, str, str]:
+    return (
+        hashlib.md5(data).hexdigest(),
+        hashlib.sha1(data).hexdigest(),
+        hashlib.sha256(data).hexdigest(),
+    )
+
+
+def build_packages(repo_dir: Path, base_url: str) -> bytes:
+    debs_dir = repo_dir / "debs"
+    deb_files = sorted(debs_dir.glob("*.deb"))
+    if not deb_files:
+        raise RuntimeError(f"No .deb files found in {debs_dir}")
+
+    entries: list[str] = []
+    base_url = base_url.rstrip("/")
+
+    for deb_path in deb_files:
+        control = subprocess.check_output(
+            ["dpkg-deb", "-f", str(deb_path)], text=True
+        ).strip()
+
+        raw = deb_path.read_bytes()
+        md5_hex, sha1_hex, sha256_hex = hash_bytes(raw)
+        rel_path = f"debs/{deb_path.name}"
+
+        pkg_id = ""
+        for line in control.splitlines():
+            if line.lower().startswith("package:"):
+                pkg_id = line.split(":", 1)[1].strip()
+                break
+
+        extra_lines = [
+            f"Filename: {rel_path}",
+            f"Size: {len(raw)}",
+            f"MD5sum: {md5_hex}",
+            f"SHA1: {sha1_hex}",
+            f"SHA256: {sha256_hex}",
+        ]
+
+        if base_url and pkg_id:
+            native_depiction = repo_dir / "depictions" / "native" / f"{pkg_id}.json"
+            web_depiction = repo_dir / "depictions" / "web" / f"{pkg_id}.html"
+            if native_depiction.exists() and "SileoDepiction:" not in control:
+                extra_lines.append(
+                    f"SileoDepiction: {base_url}/depictions/native/{pkg_id}.json"
+                )
+            if web_depiction.exists() and "Depiction:" not in control:
+                extra_lines.append(
+                    f"Depiction: {base_url}/depictions/web/{pkg_id}.html"
+                )
+
+        entries.append(control + "\n" + "\n".join(extra_lines))
+
+    return ("\n\n".join(entries) + "\n").encode("utf-8")
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print(f"Usage: {sys.argv[0]} <repo_dir> [base_url]", file=sys.stderr)
+        sys.exit(1)
+
+    repo_dir = Path(sys.argv[1]).resolve()
+    base_url = sys.argv[2] if len(sys.argv) >= 3 else ""
+
+    packages_data = build_packages(repo_dir, base_url)
+
+    outputs = {
+        "Packages": packages_data,
+        "Packages.gz": gzip.compress(packages_data, compresslevel=9),
+        "Packages.bz2": bz2.compress(packages_data, compresslevel=9),
+        "Packages.xz": lzma.compress(packages_data),
+    }
+
+    md5_lines: list[str] = []
+    sha1_lines: list[str] = []
+    sha256_lines: list[str] = []
+
+    for name, data in outputs.items():
+        (repo_dir / name).write_bytes(data)
+        md5_hex, sha1_hex, sha256_hex = hash_bytes(data)
+        size = len(data)
+        md5_lines.append(f" {md5_hex} {size} {name}")
+        sha1_lines.append(f" {sha1_hex} {size} {name}")
+        sha256_lines.append(f" {sha256_hex} {size} {name}")
+
+    release_content = (
+        RELEASE_HEADER
+        + "MD5Sum:\n"
+        + "\n".join(md5_lines)
+        + "\nSHA1:\n"
+        + "\n".join(sha1_lines)
+        + "\nSHA256:\n"
+        + "\n".join(sha256_lines)
+        + "\n"
+    )
+    (repo_dir / "Release").write_text(release_content, encoding="utf-8")
+    print(f"Generated APT repo metadata in {repo_dir}")
+
+
+if __name__ == "__main__":
+    main()

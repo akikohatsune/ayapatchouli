@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AyaPatchouli Repo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d10;
+      --card: #151921;
+      --border: #252c38;
+      --text: #f3f5f8;
+      --muted: #98a2b3;
+      --sileo: #2cb1bc;
+      --zebra: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 520px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      letter-spacing: -0.3px;
+    }
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s ease;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-sileo { background: var(--sileo); }
+    .btn-zebra { background: var(--zebra); }
+    .btn-copy {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .url-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #0f1218;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+    .pkg {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .pkg:first-of-type { border-top: none; padding-top: 0; }
+    .pkg-name { font-weight: 600; font-size: 15px; }
+    .pkg-meta { color: var(--muted); font-size: 12px; margin: 3px 0 6px; }
+    .pkg-desc { color: #d0d5dd; font-size: 13px; line-height: 1.5; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>AyaPatchouli Repo</h1>
+      <p class="subtitle">Repo APT cho jailbreak rootless (Dopamine, iOS 15+). Bấm bên dưới để thêm nguồn trực tiếp vào Sileo hoặc Zebra.</p>
+      <div class="btn-row">
+        <a id="sileo-link" class="btn btn-sileo" href="#">Thêm vào Sileo</a>
+        <a id="zebra-link" class="btn btn-zebra" href="#">Thêm vào Zebra</a>
+        <button id="copy-btn" class="btn btn-copy" type="button">Sao chép URL Repo</button>
+      </div>
+      <div id="repo-url" class="url-box"></div>
+    </div>
+
+    <div class="card">
+      <h2>Gói hiện có</h2>
+      <div class="pkg">
+        <div class="pkg-name">XMediaMenu</div>
+        <div class="pkg-meta">com.ayapatchouli.xmediamenu • Rootless (iphoneos-arm64) • iOS 15+</div>
+        <p class="pkg-desc">Thêm nút ba chấm (•••) kèm menu nhỏ trong trình xem ảnh, GIF và video của X (Twitter) để tải thẳng vào Thư viện Ảnh mà không cần Share Sheet.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const repoUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, "");
+    document.getElementById("repo-url").textContent = repoUrl;
+    document.getElementById("sileo-link").href = "sileo://source/" + repoUrl;
+    document.getElementById("zebra-link").href = "zbra://sources/add/" + repoUrl;
+
+    document.getElementById("copy-btn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(repoUrl);
+        document.getElementById("copy-btn").textContent = "Đã sao chép URL!";
+        setTimeout(() => {
+          document.getElementById("copy-btn").textContent = "Sao chép URL Repo";
+        }, 1800);
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
