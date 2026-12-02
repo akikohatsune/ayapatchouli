@@ -119,8 +119,8 @@ static BOOL XMMHasTopRightControlInView(UIView *rootView) {
     btn.accessibilityLabel = @"Tuỳ chọn tải media";
 
     UIImageSymbolConfiguration *symConfig = [UIImageSymbolConfiguration configurationWithPointSize:16.0
-                                                                                            weight:UIImageSymbolWeightBold];
-    UIImage *icon = [UIImage systemImageNamed:@"ellipsis" withConfiguration:symConfig];
+                                                                                            weight:UIImageSymbolWeightSemibold];
+    UIImage *icon = [UIImage systemImageNamed:@"list.bullet" withConfiguration:symConfig];
     [btn setImage:icon forState:UIControlStateNormal];
 
     __weak typeof(self) weakSelf = self;
