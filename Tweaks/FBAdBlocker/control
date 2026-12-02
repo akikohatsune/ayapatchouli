@@ -1,0 +1,9 @@
+Package: com.ayapatchouli.fbadblocker
+Name: FBAdBlocker
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Chặn quảng cáo cho Facebook trên iOS 15+: ẩn bài viết Được tài trợ (Sponsored) trên Bảng tin không để lại khoảng trống, chặn quảng cáo trong video (Ad Break) và lọc dữ liệu quảng cáo GraphQL.
+Maintainer: AyaPatchouli
+Author: AyaPatchouli
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), firmware (>= 15.0)

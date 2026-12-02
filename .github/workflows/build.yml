@@ -38,6 +38,7 @@ jobs:
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           make -C Tweaks/XAdBlocker package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           make -C Tweaks/XSpeedBoost package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          make -C Tweaks/FBAdBlocker package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
 
       - name: Assemble APT repository
         env:
@@ -49,6 +50,7 @@ jobs:
           cp packages/*.deb public/debs/
           cp Tweaks/XAdBlocker/packages/*.deb public/debs/
           cp Tweaks/XSpeedBoost/packages/*.deb public/debs/
+          cp Tweaks/FBAdBlocker/packages/*.deb public/debs/
           # Fetch latest rootless TrollDecrypt .deb from GitHub Releases
           TD_URL=$(curl -fsSL https://api.github.com/repos/donato-fiore/TrollDecrypt/releases/latest | python3 -c "import sys, json; assets = json.load(sys.stdin).get('assets', []); print(next((a['browser_download_url'] for a in assets if a['name'].endswith('iphoneos-arm64.deb')), ''))")
           if [ -n "$TD_URL" ]; then
