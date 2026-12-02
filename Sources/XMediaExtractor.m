@@ -1,5 +1,6 @@
 #import "XMediaExtractor.h"
 #import <AVFoundation/AVFoundation.h>
+#import <objc/runtime.h>
 
 @implementation XMediaVariant
 
@@ -26,7 +27,6 @@
 
 - (nullable NSString *)xmm_parseResolutionFromURL:(NSString *)urlString {
     if (urlString.length == 0) return nil;
-    // Matches patterns like /1280x720/ or /avc1/720x1280/
     NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:@"/(\\d{2,4})x(\\d{2,4})/"
                                                                            options:0
                                                                              error:nil];
@@ -87,6 +87,120 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
     return nil;
 }
 
+static BOOL XMMIsMediaEntityObject(id _Nullable obj) {
+    if (!obj) return NO;
+    NSString *clsName = NSStringFromClass([obj class]);
+    if ([clsName containsString:@"EntityMedia"] || [clsName containsString:@"MediaEntity"]) {
+        return YES;
+    }
+    if ([obj respondsToSelector:NSSelectorFromString(@"videoInfo")] ||
+        [obj respondsToSelector:NSSelectorFromString(@"mediaURL")] ||
+        [obj respondsToSelector:NSSelectorFromString(@"mediaURLHttps")]) {
+        return YES;
+    }
+    return NO;
+}
+
+static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth, NSHashTable *visited) {
+    if (!root || maxDepth < 0) return nil;
+    if ([visited containsObject:root]) return nil;
+    [visited addObject:root];
+
+    if (XMMIsMediaEntityObject(root)) {
+        return root;
+    }
+
+    // Handle arrays/sets (e.g., mediaEntities, slides)
+    if ([root isKindOfClass:[NSArray class]]) {
+        NSArray *arr = (NSArray *)root;
+        NSUInteger limit = MIN(arr.count, (NSUInteger)6);
+        for (NSUInteger i = 0; i < limit; i++) {
+            id found = XMMFindMediaEntityDeep(arr[i], maxDepth - 1, visited);
+            if (found) return found;
+        }
+        return nil;
+    }
+
+    // Skip Foundation value types & system UI primitives
+    if ([root isKindOfClass:[NSString class]] ||
+        [root isKindOfClass:[NSNumber class]] ||
+        [root isKindOfClass:[NSData class]] ||
+        [root isKindOfClass:[NSURL class]] ||
+        [root isKindOfClass:[UIColor class]] ||
+        [root isKindOfClass:[UIFont class]] ||
+        [root isKindOfClass:[UIImage class]]) {
+        return nil;
+    }
+
+    if (maxDepth == 0) return nil;
+
+    // 1. Check common high-signal property keys first
+    NSArray<NSString *> *priorityKeys = @[
+        @"currentSlide", @"activeSlide", @"mediaEntity", @"currentMediaEntity",
+        @"media", @"entity", @"mediaAsset", @"viewModel", @"statusViewModel",
+        @"status", @"currentStatus", @"tweet", @"mediaEntities", @"entities",
+        @"slides", @"slideViewModels", @"content", @"item", @"currentItem"
+    ];
+    for (NSString *key in priorityKeys) {
+        id val = XMMValueForKey(root, key);
+        if (val) {
+            id found = XMMFindMediaEntityDeep(val, maxDepth - 1, visited);
+            if (found) return found;
+        }
+    }
+
+    // 2. Scan ObjC object ivars on Twitter/T1/TFS/Swift classes
+    NSString *clsName = NSStringFromClass([root class]);
+    BOOL isAppClass = [clsName hasPrefix:@"T1"] ||
+                      [clsName hasPrefix:@"TFN"] ||
+                      [clsName hasPrefix:@"TFS"] ||
+                      [clsName hasPrefix:@"TAV"] ||
+                      [clsName hasPrefix:@"_Tt"] ||
+                      [clsName containsString:@"Twitter"] ||
+                      [clsName containsString:@"Slideshow"] ||
+                      [clsName containsString:@"Immersive"];
+    if (!isAppClass) return nil;
+
+    Class cls = [root class];
+    int classHops = 0;
+    while (cls && cls != [NSObject class] && cls != [UIView class] && cls != [UIViewController class] && classHops < 3) {
+        unsigned int count = 0;
+        Ivar *ivars = class_copyIvarList(cls, &count);
+        for (unsigned int i = 0; i < count; i++) {
+            const char *typeEnc = ivar_getTypeEncoding(ivars[i]);
+            if (!typeEnc || typeEnc[0] != '@') continue;
+            const char *name = ivar_getName(ivars[i]);
+            if (!name) continue;
+            NSString *ivarName = [NSString stringWithUTF8String:name];
+            // Only traverse promising ivars to stay fast
+            NSString *lower = ivarName.lowercaseString;
+            if ([lower containsString:@"media"] ||
+                [lower containsString:@"slide"] ||
+                [lower containsString:@"status"] ||
+                [lower containsString:@"entity"] ||
+                [lower containsString:@"viewmodel"] ||
+                [lower containsString:@"video"] ||
+                [lower containsString:@"item"] ||
+                [lower containsString:@"asset"] ||
+                [lower containsString:@"tweet"]) {
+                id val = object_getIvar(root, ivars[i]);
+                if (val) {
+                    id found = XMMFindMediaEntityDeep(val, maxDepth - 1, visited);
+                    if (found) {
+                        free(ivars);
+                        return found;
+                    }
+                }
+            }
+        }
+        if (ivars) free(ivars);
+        cls = class_getSuperclass(cls);
+        classHops++;
+    }
+
+    return nil;
+}
+
 @implementation XMediaExtractor
 
 + (NSString *)originalQualityImageURLString:(NSString *)urlString {
@@ -95,7 +209,6 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
     NSURLComponents *components = [NSURLComponents componentsWithString:urlString];
     if (!components) return urlString;
 
-    // Only rewrite Twitter image CDN URLs
     if (![components.host containsString:@"twimg.com"]) {
         return urlString;
     }
@@ -119,7 +232,7 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
 + (nullable XMediaItem *)extractMediaFromSlideshowController:(UIViewController *)slideshowVC {
     if (!slideshowVC) return nil;
 
-    // 1. Try locating the current slide object
+    // 1. Direct slide lookup (T1SlideshowViewController)
     id currentSlide = XMMFirstValueForKeys(slideshowVC, @[
         @"currentSlide",
         @"activeSlide",
@@ -137,53 +250,81 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
         }
     }
 
-    // 2. Try locating TFSTwitterEntityMedia from slide or viewController/viewModel
-    id mediaEntity = XMMFirstValueForKeys(currentSlide, @[
-        @"mediaEntity",
-        @"media",
-        @"entity",
-        @"mediaAsset",
-        @"statusMedia"
-    ]);
-
-    if (!mediaEntity) {
-        mediaEntity = XMMFirstValueForKeys(slideshowVC, @[
-            @"currentMediaEntity",
-            @"mediaEntity"
-        ]);
-    }
-
-    if (!mediaEntity) {
-        id viewModel = XMMFirstValueForKeys(slideshowVC, @[@"viewModel", @"slideshowViewModel", @"dataSource"]);
-        if (viewModel) {
-            mediaEntity = XMMFirstValueForKeys(viewModel, @[@"currentMediaEntity", @"mediaEntity"]);
-            if (!mediaEntity) {
-                NSArray *entities = XMMFirstValueForKeys(viewModel, @[@"mediaEntities", @"slides"]);
-                NSNumber *idxNum = XMMFirstValueForKeys(slideshowVC, @[@"currentSlideIndex", @"selectedSlideIndex"]);
-                if ([entities isKindOfClass:[NSArray class]] && entities.count > 0) {
-                    NSInteger idx = idxNum ? idxNum.integerValue : 0;
-                    if (idx < 0 || idx >= (NSInteger)entities.count) idx = 0;
-                    id candidate = entities[idx];
-                    mediaEntity = XMMFirstValueForKeys(candidate, @[@"mediaEntity", @"media", @"entity"]) ?: candidate;
-                }
-            }
+    if (currentSlide) {
+        NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
+        id entity = XMMFindMediaEntityDeep(currentSlide, 3, visited);
+        XMediaItem *item = [self xmm_parseMediaEntity:entity slide:currentSlide];
+        if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
+            return item;
         }
     }
 
-    // 3. Parse TFSTwitterEntityMedia if found
-    XMediaItem *item = [self xmm_parseMediaEntity:mediaEntity slide:currentSlide];
-    if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
-        return item;
+    // 2. Check center visible UICollectionViewCell (for X Immersive Video / vertical feed viewers)
+    UIView *centerCell = [self xmm_findCenterVisibleCollectionCellInView:slideshowVC.view];
+    if (centerCell) {
+        NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
+        id entity = XMMFindMediaEntityDeep(centerCell, 4, visited);
+        XMediaItem *item = [self xmm_parseMediaEntity:entity slide:centerCell];
+        if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
+            return item;
+        }
     }
 
-    // 4. Fallback: inspect view hierarchy for active AVPlayer (video/GIF) or UIImageView (photo)
+    // 3. Deep scan slideshowVC and its child view controllers
+    NSMutableArray<UIViewController *> *vcsToScan = [NSMutableArray arrayWithObject:slideshowVC];
+    if (slideshowVC.childViewControllers.count > 0) {
+        [vcsToScan addObjectsFromArray:slideshowVC.childViewControllers];
+    }
+
+    for (UIViewController *vc in vcsToScan) {
+        NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
+        id entity = XMMFindMediaEntityDeep(vc, 4, visited);
+        XMediaItem *item = [self xmm_parseMediaEntity:entity slide:currentSlide];
+        if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
+            return item;
+        }
+    }
+
+    // 4. Fallback: inspect view hierarchy for active AVPlayer or largest UIImageView
     return [self xmm_fallbackExtractFromView:slideshowVC.view];
 }
 
++ (nullable UIView *)xmm_findCenterVisibleCollectionCellInView:(UIView *)rootView {
+    if (!rootView) return nil;
+    CGPoint rootCenter = CGPointMake(CGRectGetMidX(rootView.bounds), CGRectGetMidY(rootView.bounds));
+
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:rootView];
+    while (queue.count > 0) {
+        UIView *view = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+
+        if (view.hidden || view.alpha < 0.01) continue;
+
+        if ([view isKindOfClass:[UICollectionView class]]) {
+            UICollectionView *cv = (UICollectionView *)view;
+            CGPoint ptInCV = [cv convertPoint:rootCenter fromView:rootView];
+            NSIndexPath *idxPath = [cv indexPathForItemAtPoint:ptInCV];
+            if (idxPath) {
+                UICollectionViewCell *cell = [cv cellForItemAtIndexPath:idxPath];
+                if (cell) return cell;
+            }
+            if (cv.visibleCells.count == 1) {
+                return cv.visibleCells.firstObject;
+            }
+        }
+
+        if (view.subviews.count > 0) {
+            [queue addObjectsFromArray:view.subviews];
+        }
+    }
+    return nil;
+}
+
 + (nullable XMediaItem *)xmm_parseMediaEntity:(id _Nullable)mediaEntity slide:(id _Nullable)slide {
+    if (!mediaEntity && !slide) return nil;
+
     XMediaItem *item = [[XMediaItem alloc] init];
 
-    // Check video / GIF variants via videoInfo
     id videoInfo = XMMFirstValueForKeys(mediaEntity, @[@"videoInfo", @"mediaVideoInfo"]);
     NSArray *rawVariants = XMMFirstValueForKeys(videoInfo, @[@"variants", @"videoVariants"]);
 
@@ -214,17 +355,14 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
         }
 
         if (mp4Variants.count > 0) {
-            // Sort highest bitrate first
             [mp4Variants sortUsingComparator:^NSComparisonResult(XMediaVariant *a, XMediaVariant *b) {
                 if (a.bitrate > b.bitrate) return NSOrderedAscending;
                 if (a.bitrate < b.bitrate) return NSOrderedDescending;
                 return NSOrderedSame;
             }];
 
-            // Detect GIF vs Video via mediaType or tweet_video URL
             id mediaTypeVal = XMMFirstValueForKeys(mediaEntity, @[@"mediaType", @"type"]);
             if ([mediaTypeVal isKindOfClass:[NSNumber class]]) {
-                // TFSTwitterEntityMediaType: 1=Image, 2=AnimatedGIF, 3=Video
                 if ([mediaTypeVal integerValue] == 2) {
                     looksLikeGIF = YES;
                 }
@@ -241,7 +379,6 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
         }
     }
 
-    // Otherwise check photo URL
     NSString *photoURL = XMMStringFromValue(XMMFirstValueForKeys(mediaEntity, @[
         @"mediaURL",
         @"mediaURLHttps",
@@ -263,7 +400,6 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
         return item;
     }
 
-    // Check if slide directly holds a UIImage
     id img = XMMFirstValueForKeys(slide, @[@"image", @"displayImage"]);
     if ([img isKindOfClass:[UIImage class]]) {
         item.type = XMediaTypePhoto;
@@ -288,7 +424,6 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
 
         if (view.hidden || view.alpha < 0.01) continue;
 
-        // Check AVPlayerLayer on view.layer
         if (!foundVideoURL && [view.layer isKindOfClass:[AVPlayerLayer class]]) {
             AVPlayer *player = ((AVPlayerLayer *)view.layer).player;
             AVAsset *asset = player.currentItem.asset;
@@ -300,7 +435,6 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
             }
         }
 
-        // Check custom player views exposing a `player` property
         if (!foundVideoURL && [view respondsToSelector:@selector(player)]) {
             id player = XMMValueForKey(view, @"player");
             if ([player isKindOfClass:[AVPlayer class]]) {
@@ -314,7 +448,6 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
             }
         }
 
-        // Track largest visible UIImageView as photo fallback
         if ([view isKindOfClass:[UIImageView class]]) {
             UIImageView *iv = (UIImageView *)view;
             if (iv.image) {
