@@ -313,6 +313,9 @@ static BOOL XMMHasTopRightControlInView(UIView *rootView) {
 %end
 
 // Sync chrome fade on classic T1SlideshowViewController if present
+@interface T1SlideshowViewController : UIViewController
+@end
+
 %hook T1SlideshowViewController
 
 - (void)_t1_setChromeHidden:(BOOL)hidden animated:(BOOL)animated {
