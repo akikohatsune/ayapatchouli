@@ -277,15 +277,19 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
 + (nullable XMediaItem *)xmm_fallbackExtractFromView:(UIView *)rootView {
     if (!rootView) return nil;
 
-    __block NSString *foundVideoURL = nil;
-    __block UIImage *bestImage = nil;
-    __block CGFloat bestImageArea = 0;
+    NSString *foundVideoURL = nil;
+    UIImage *bestImage = nil;
+    CGFloat bestImageArea = 0;
 
-    void (^__block traverse)(UIView *) = ^(UIView *view) {
-        if (view.hidden || view.alpha < 0.01) return;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:rootView];
+    while (queue.count > 0) {
+        UIView *view = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+
+        if (view.hidden || view.alpha < 0.01) continue;
 
         // Check AVPlayerLayer on view.layer
-        if ([view.layer isKindOfClass:[AVPlayerLayer class]]) {
+        if (!foundVideoURL && [view.layer isKindOfClass:[AVPlayerLayer class]]) {
             AVPlayer *player = ((AVPlayerLayer *)view.layer).player;
             AVAsset *asset = player.currentItem.asset;
             if ([asset isKindOfClass:[AVURLAsset class]]) {
@@ -322,13 +326,10 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
             }
         }
 
-        for (UIView *sub in view.subviews) {
-            traverse(sub);
+        if (view.subviews.count > 0) {
+            [queue addObjectsFromArray:view.subviews];
         }
-    };
-
-    traverse(rootView);
-    traverse = nil;
+    }
 
     if (foundVideoURL.length > 0) {
         XMediaItem *item = [[XMediaItem alloc] init];
