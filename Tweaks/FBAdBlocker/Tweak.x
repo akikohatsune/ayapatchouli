@@ -4,7 +4,7 @@
 #import <objc/runtime.h>
 
 // ============================================================================
-// FBAdBlocker — Lightweight Ad Blocker for Facebook iOS (Dopamine Rootless)
+// FBAdBlocker v1.1.0 — Multi-layer Ad Blocker for Facebook iOS (Rootless)
 // ============================================================================
 
 @protocol FBABTextLayerLike <NSObject>
@@ -15,9 +15,10 @@
 @end
 
 static const void *kFBABCellIsAdKey = &kFBABCellIsAdKey;
+static const void *kFBABSponsoredSectionsKey = &kFBABSponsoredSectionsKey;
 
 // ----------------------------------------------------------------------------
-// 1. Sponsored Text Detection (handles zero-width obfuscation & localization)
+// 1. Sponsored Text Detection (handles invisible chars + combined a11y headers)
 // ----------------------------------------------------------------------------
 
 static NSCharacterSet *FBABInvisibleCharSet(void) {
@@ -25,9 +26,18 @@ static NSCharacterSet *FBABInvisibleCharSet(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSMutableCharacterSet *m = [NSMutableCharacterSet new];
-        // Zero-width space, ZWNJ, ZWJ, BOM, soft hyphen, word joiner
-        [m addCharactersInString:@"\u200B\u200C\u200D\uFEFF\u00AD\u2060\u180E"];
+        // Zero-width space, ZWNJ, ZWJ, BOM, soft hyphen, word joiner, LRM/RLM
+        [m addCharactersInString:@"\u200B\u200C\u200D\u200E\u200F\uFEFF\u00AD\u2060\u180E"];
         set = [m copy];
+    });
+    return set;
+}
+
+static NSCharacterSet *FBABSegmentSeparators(void) {
+    static NSCharacterSet *set = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        set = [NSCharacterSet characterSetWithCharactersInString:@",\n\r\u00B7\u2022|"];
     });
     return set;
 }
@@ -54,29 +64,49 @@ static NSArray<NSString *> *FBABSponsoredKeywords(void) {
     return keywords;
 }
 
-static BOOL FBABStringIsSponsoredBadge(NSString * _Nullable raw) {
-    if (![raw isKindOfClass:[NSString class]] || raw.length == 0 || raw.length > 64) {
-        return NO;
-    }
-
+static NSString *FBABStripInvisible(NSString *raw) {
     NSArray<NSString *> *parts = [raw componentsSeparatedByCharactersInSet:FBABInvisibleCharSet()];
-    NSString *cleaned = [[parts componentsJoinedByString:@""]
+    return [[parts componentsJoinedByString:@""]
         stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+static BOOL FBABSegmentMatchesSponsored(NSString *segment) {
+    NSString *cleaned = FBABStripInvisible(segment);
     if (cleaned.length == 0 || cleaned.length > 36) {
         return NO;
     }
-
     NSString *lower = [cleaned lowercaseString];
     for (NSString *kw in FBABSponsoredKeywords()) {
         if ([lower isEqualToString:kw]) {
             return YES;
         }
-        // Match header subtitle format like "Được tài trợ · " or "Sponsored · "
-        if ([lower hasPrefix:kw] && lower.length <= kw.length + 12) {
+        if ([lower hasPrefix:kw] && lower.length <= kw.length + 14) {
             unichar nextChar = [lower characterAtIndex:kw.length];
-            if (nextChar == ' ' || nextChar == 0x00B7 || nextChar == 0x2022 || nextChar == ',') {
+            if (nextChar == ' ' || nextChar == '.' || nextChar == ':' || nextChar == '-') {
                 return YES;
             }
+        }
+    }
+    return NO;
+}
+
+static BOOL FBABStringIsSponsoredBadge(NSString * _Nullable raw) {
+    if (![raw isKindOfClass:[NSString class]] || raw.length == 0 || raw.length > 220) {
+        return NO;
+    }
+
+    // Fast path for short standalone labels
+    if (raw.length <= 48 && FBABSegmentMatchesSponsored(raw)) {
+        return YES;
+    }
+
+    // Facebook ComponentKit combines header a11y labels like:
+    // "Page Name, Được tài trợ, Công khai" or "Page Name · Sponsored · Public"
+    NSArray<NSString *> *segments = [raw componentsSeparatedByCharactersInSet:FBABSegmentSeparators()];
+    NSUInteger limit = MIN(segments.count, (NSUInteger)6);
+    for (NSUInteger i = 0; i < limit; i++) {
+        if (FBABSegmentMatchesSponsored(segments[i])) {
+            return YES;
         }
     }
     return NO;
@@ -147,7 +177,6 @@ static id FBABSanitizeJSONObject(id obj, NSInteger depth, BOOL *modified) {
 
     if ([obj isKindOfClass:[NSDictionary class]]) {
         NSDictionary *dict = (NSDictionary *)obj;
-        // Only dive into dictionaries that look like GraphQL feed/story/reel containers
         id edges = dict[@"edges"];
         id nodes = dict[@"nodes"];
         NSMutableDictionary *mut = nil;
@@ -196,7 +225,6 @@ static id FBABSanitizeJSONObject(id obj, NSInteger depth, BOOL *modified) {
             }
         }
 
-        // Recurse into known GraphQL wrapper keys only (fast, low overhead)
         static NSArray<NSString *> *wrapperKeys = nil;
         static dispatch_once_t onceToken;
         dispatch_once(&onceToken, ^{
@@ -266,8 +294,55 @@ static id FBABSanitizeJSONObject(id obj, NSInteger depth, BOOL *modified) {
 %end
 
 // ----------------------------------------------------------------------------
-// 3. View & Layer Tree Inspection for ComponentKit / Pando Sponsored Feed Cells
+// 3. ComponentKit Accessibility + Layer + View Tree Inspection
 // ----------------------------------------------------------------------------
+
+static BOOL FBABAccessibilityElementIsSponsored(id elem) {
+    if (!elem) return NO;
+    @try {
+        if ([elem respondsToSelector:@selector(accessibilityLabel)]) {
+            NSString *lbl = [elem accessibilityLabel];
+            if (FBABStringIsSponsoredBadge(lbl)) return YES;
+        }
+        if ([elem respondsToSelector:@selector(accessibilityValue)]) {
+            NSString *val = [elem accessibilityValue];
+            if (FBABStringIsSponsoredBadge(val)) return YES;
+        }
+    } @catch (__unused NSException *e) {
+    }
+    return NO;
+}
+
+static BOOL FBABCheckAccessibilityContainer(UIView *view) {
+    @try {
+        if (FBABStringIsSponsoredBadge(view.accessibilityLabel)) {
+            return YES;
+        }
+        NSArray *elements = view.accessibilityElements;
+        if ([elements isKindOfClass:[NSArray class]] && elements.count > 0) {
+            NSUInteger limit = MIN(elements.count, (NSUInteger)20);
+            for (NSUInteger i = 0; i < limit; i++) {
+                if (FBABAccessibilityElementIsSponsored(elements[i])) {
+                    return YES;
+                }
+            }
+        } else {
+            // ComponentKit / ASDisplayKit implement lazy UIAccessibilityContainer
+            NSInteger count = [view accessibilityElementCount];
+            if (count > 0 && count != NSNotFound) {
+                NSInteger limit = MIN(count, (NSInteger)20);
+                for (NSInteger i = 0; i < limit; i++) {
+                    id elem = [view accessibilityElementAtIndex:i];
+                    if (FBABAccessibilityElementIsSponsored(elem)) {
+                        return YES;
+                    }
+                }
+            }
+        }
+    } @catch (__unused NSException *e) {
+    }
+    return NO;
+}
 
 static BOOL FBABLayerContainsSponsoredBadge(CALayer *layer, NSInteger depth, NSInteger *budget) {
     if (!layer || depth > 8 || *budget <= 0) return NO;
@@ -307,7 +382,7 @@ static BOOL FBABLayerContainsSponsoredBadge(CALayer *layer, NSInteger depth, NSI
 }
 
 static BOOL FBABViewContainsSponsoredBadge(UIView *view, NSInteger depth, NSInteger *budget) {
-    if (!view || depth > 9 || *budget <= 0) return NO;
+    if (!view || depth > 10 || *budget <= 0) return NO;
     (*budget)--;
 
     NSString *clsName = NSStringFromClass([view class]);
@@ -315,7 +390,7 @@ static BOOL FBABViewContainsSponsoredBadge(UIView *view, NSInteger depth, NSInte
         return YES;
     }
 
-    if (FBABStringIsSponsoredBadge(view.accessibilityLabel)) {
+    if (FBABCheckAccessibilityContainer(view)) {
         return YES;
     }
 
@@ -335,7 +410,6 @@ static BOOL FBABViewContainsSponsoredBadge(UIView *view, NSInteger depth, NSInte
         }
     }
 
-    // Check ComponentKit text layers directly attached to this view's layer
     if (view.layer.sublayers.count > 0) {
         NSInteger layerBudget = 24;
         for (CALayer *sub in view.layer.sublayers) {
@@ -371,7 +445,6 @@ static UICollectionView *FBABParentCollectionView(UIView *view) {
 
 static BOOL FBABIsVerticalFeedCollectionView(UICollectionView * _Nullable cv) {
     if (!cv) return NO;
-    // Never collapse full-screen paging views (Stories / Reels viewer)
     if (cv.isPagingEnabled) return NO;
     if ([cv.collectionViewLayout isKindOfClass:[UICollectionViewFlowLayout class]]) {
         UICollectionViewFlowLayout *fl = (UICollectionViewFlowLayout *)cv.collectionViewLayout;
@@ -383,32 +456,94 @@ static BOOL FBABIsVerticalFeedCollectionView(UICollectionView * _Nullable cv) {
     return cv.bounds.size.width >= screenW * 0.85;
 }
 
+static NSMutableIndexSet *FBABSponsoredSectionsForCV(UICollectionView *cv, BOOL create) {
+    NSMutableIndexSet *set = objc_getAssociatedObject(cv, kFBABSponsoredSectionsKey);
+    if (!set && create) {
+        set = [NSMutableIndexSet new];
+        objc_setAssociatedObject(cv, kFBABSponsoredSectionsKey, set, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    return set;
+}
+
+static void FBABHideCell(UICollectionViewCell *cell) {
+    objc_setAssociatedObject(cell, kFBABCellIsAdKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    cell.hidden = YES;
+    cell.alpha = 0.0;
+    cell.userInteractionEnabled = NO;
+    cell.clipsToBounds = YES;
+    CGRect f = cell.frame;
+    if (f.size.height > 1.0) {
+        f.size.height = 0.01;
+        cell.frame = f;
+    }
+}
+
+static void FBABRestoreCell(UICollectionViewCell *cell) {
+    objc_setAssociatedObject(cell, kFBABCellIsAdKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (cell.hidden && cell.alpha == 0.0) {
+        cell.hidden = NO;
+        cell.alpha = 1.0;
+        cell.userInteractionEnabled = YES;
+    }
+}
+
 static void FBABEvaluateAndHideCell(UICollectionViewCell *cell) {
     UICollectionView *cv = FBABParentCollectionView(cell);
     if (!FBABIsVerticalFeedCollectionView(cv)) {
         return;
     }
 
-    NSInteger budget = 140;
-    BOOL isAd = FBABViewContainsSponsoredBadge(cell.contentView, 0, &budget);
-    objc_setAssociatedObject(cell, kFBABCellIsAdKey, @(isAd), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSIndexPath *ip = [cv indexPathForCell:cell];
+    NSMutableIndexSet *sponsoredSections = FBABSponsoredSectionsForCV(cv, NO);
+    if (ip && sponsoredSections && [sponsoredSections containsIndex:ip.section]) {
+        FBABHideCell(cell);
+        return;
+    }
 
+    NSInteger budget = 180;
+    BOOL isAd = FBABViewContainsSponsoredBadge(cell.contentView, 0, &budget);
     if (isAd) {
-        cell.hidden = YES;
-        cell.alpha = 0.0;
-        cell.userInteractionEnabled = NO;
-        cell.clipsToBounds = YES;
-        CGRect f = cell.frame;
-        if (f.size.height > 1.0) {
-            f.size.height = 0.01;
-            cell.frame = f;
+        FBABHideCell(cell);
+        // Facebook splits a single post into multiple cells in the same section
+        // (Header, Body, Media, CTA, Footer). Hide all sibling cells in this section!
+        if (ip && [cv numberOfSections] > 1) {
+            NSMutableIndexSet *set = FBABSponsoredSectionsForCV(cv, YES);
+            [set addIndex:ip.section];
+            for (UICollectionViewCell *other in cv.visibleCells) {
+                if (other == cell) continue;
+                NSIndexPath *otherIP = [cv indexPathForCell:other];
+                if (otherIP && otherIP.section == ip.section) {
+                    FBABHideCell(other);
+                }
+            }
         }
-    } else if (cell.hidden && cell.alpha == 0.0) {
-        cell.hidden = NO;
-        cell.alpha = 1.0;
-        cell.userInteractionEnabled = YES;
+    } else {
+        FBABRestoreCell(cell);
     }
 }
+
+%hook UICollectionView
+
+- (void)reloadData {
+    NSMutableIndexSet *set = FBABSponsoredSectionsForCV(self, NO);
+    [set removeAllIndexes];
+    %orig;
+}
+
+- (void)layoutSubviews {
+    %orig;
+    NSMutableIndexSet *set = FBABSponsoredSectionsForCV(self, NO);
+    if (set.count > 0 && FBABIsVerticalFeedCollectionView(self)) {
+        for (UICollectionViewCell *cell in self.visibleCells) {
+            NSIndexPath *ip = [self indexPathForCell:cell];
+            if (ip && [set containsIndex:ip.section]) {
+                FBABHideCell(cell);
+            }
+        }
+    }
+}
+
+%end
 
 %hook UICollectionViewCell
 
@@ -416,16 +551,28 @@ static void FBABEvaluateAndHideCell(UICollectionViewCell *cell) {
     %orig;
     NSNumber *wasAd = objc_getAssociatedObject(self, kFBABCellIsAdKey);
     if (wasAd.boolValue) {
-        objc_setAssociatedObject(self, kFBABCellIsAdKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        self.hidden = NO;
-        self.alpha = 1.0;
-        self.userInteractionEnabled = YES;
+        FBABRestoreCell(self);
+    }
+}
+
+- (void)didMoveToWindow {
+    %orig;
+    if (self.window) {
+        FBABEvaluateAndHideCell(self);
+        // ComponentKit sometimes populates accessibility elements on the next runloop tick
+        __weak UICollectionViewCell *weakCell = self;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UICollectionViewCell *strongCell = weakCell;
+            if (strongCell && strongCell.window) {
+                FBABEvaluateAndHideCell(strongCell);
+            }
+        });
     }
 }
 
 - (void)layoutSubviews {
     %orig;
-    if (self.window && self.bounds.size.height > 40.0) {
+    if (self.window && self.bounds.size.height > 20.0) {
         FBABEvaluateAndHideCell(self);
     }
 }
@@ -446,7 +593,7 @@ static void FBABEvaluateAndHideCell(UICollectionViewCell *cell) {
 %end
 
 // ----------------------------------------------------------------------------
-// 4. Video Ad Break & Instream Ad Controllers (Logos skips missing classes safely)
+// 4. Video Ad Break & Instream Ad Controllers
 // ----------------------------------------------------------------------------
 
 %hook FBVideoAdBreakController
