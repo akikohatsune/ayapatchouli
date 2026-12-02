@@ -54,6 +54,11 @@ jobs:
           if [ -n "$TD_URL" ]; then
             curl -fsSL -L -o "public/debs/$(basename "$TD_URL")" "$TD_URL"
           fi
+          # Fetch latest rootless IwaraTool .deb from this repo's iwaratool-latest release
+          IWARA_URL=$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/tags/iwaratool-latest" 2>/dev/null | python3 -c "import sys, json; assets = json.load(sys.stdin).get('assets', []); print(next((a['browser_download_url'] for a in assets if a['name'].endswith('iphoneos-arm64.deb')), ''))" 2>/dev/null || true)
+          if [ -n "$IWARA_URL" ]; then
+            curl -fsSL -L -o "public/debs/$(basename "$IWARA_URL")" "$IWARA_URL"
+          fi
           python3 scripts/build_repo.py public "$PAGES_URL"
           touch public/.nojekyll
 

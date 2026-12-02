@@ -1,0 +1,107 @@
+name: Build IwaraTool iOS (IPA & Rootless DEB)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'Apps/IwaraTool/**'
+      - '.github/workflows/build-iwaratool.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Flet CLI & packaging tools
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install "flet[cli]==1.1.3"
+          brew install ldid dpkg
+
+      - name: Clone upstream Moeary/IwaraTool
+        run: |
+          git clone --depth 1 https://github.com/Moeary/IwaraTool.git tmp-iwaratool
+
+      - name: Patch & stage IwaraTool for iOS
+        id: stage
+        run: |
+          VERSION=$(python3 Apps/IwaraTool/patch_ios.py tmp-iwaratool build/flet-src)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Staged IwaraTool v$VERSION for iOS"
+
+      - name: Build iOS app bundle with Flet (no-codesign)
+        run: |
+          cd build/flet-src
+          set +e
+          flet build ipa --flutter-build-args="--no-codesign" -v
+          FLET_RC=$?
+          set -e
+          echo "flet build ipa exited with code $FLET_RC"
+
+          APP_BUNDLE=$(find build -maxdepth 6 \( -path "*/iphoneos/*.app" -o -path "*/Products/Applications/*.app" \) -type d | head -n 1 || true)
+
+          if [ -z "$APP_BUNDLE" ] && [ -d "build/flutter" ]; then
+            echo "App bundle not found yet; running flutter build ios --release --no-codesign..."
+            FLUTTER_BIN=$(command -v flutter || find "$HOME/flutter" -name flutter -type f 2>/dev/null | head -n 1)
+            if [ -z "$FLUTTER_BIN" ]; then
+              echo "Flutter binary not found!" >&2
+              exit 1
+            fi
+            (cd build/flutter && "$FLUTTER_BIN" build ios --release --no-codesign)
+            APP_BUNDLE=$(find build -maxdepth 6 \( -path "*/iphoneos/*.app" -o -path "*/Products/Applications/*.app" \) -type d | head -n 1 || true)
+          fi
+
+          if [ -z "$APP_BUNDLE" ]; then
+            echo "Failed to locate built .app bundle" >&2
+            find build -maxdepth 5 >&2 || true
+            exit 1
+          fi
+
+          echo "Found app bundle: $APP_BUNDLE"
+          echo "APP_BUNDLE=$(pwd)/$APP_BUNDLE" >> "$GITHUB_ENV"
+
+      - name: Package .ipa and Dopamine Rootless .deb
+        run: |
+          chmod +x Apps/IwaraTool/package_ios.sh
+          bash Apps/IwaraTool/package_ios.sh "$APP_BUNDLE" "${{ steps.stage.outputs.version }}" dist-iwaratool
+          ls -lh dist-iwaratool
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: IwaraTool-iOS-${{ steps.stage.outputs.version }}
+          path: dist-iwaratool/*
+          if-no-files-found: error
+
+      - name: Publish to GitHub Release (iwaratool-latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="iwaratool-latest"
+          TITLE="IwaraTool iOS v${{ steps.stage.outputs.version }}"
+          NOTES="Automated iOS port of [Moeary/IwaraTool](https://github.com/Moeary/IwaraTool) v${{ steps.stage.outputs.version }} (Flet/Flutter).\n\n- **\`.ipa\`**: Sideload via TrollStore, AltStore, SideStore, or Sideloadly.\n- **\`.deb\`**: Dopamine Rootless package (also available directly in the Sileo/Zebra APT repo)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$(printf '%b' "$NOTES")"
+            gh release upload "$TAG" dist-iwaratool/* --clobber
+          else
+            gh release create "$TAG" dist-iwaratool/* --title "$TITLE" --notes "$(printf '%b' "$NOTES")"
+          fi
+
+      - name: Trigger APT Repo rebuild
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build.yml
