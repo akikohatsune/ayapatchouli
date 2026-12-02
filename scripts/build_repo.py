@@ -21,7 +21,7 @@ Version: 1.0
 Codename: ios
 Architectures: iphoneos-arm iphoneos-arm64
 Components: main
-Description: Repo tweak iOS rootless cho Dopamine (XMediaMenu)
+Description: I've been in the basement. For about 495 years.
 """
 
 
@@ -76,6 +76,8 @@ def build_packages(repo_dir: Path, base_url: str) -> bytes:
                 extra_lines.append(
                     f"Depiction: {base_url}/depictions/web/{pkg_id}.html"
                 )
+            if (repo_dir / "CydiaIcon.png").exists() and "Icon:" not in control:
+                extra_lines.append(f"Icon: {base_url}/CydiaIcon.png")
 
         entries.append(control + "\n" + "\n".join(extra_lines))
 

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AyaPatchouli Repo</title>
+  <link rel="icon" type="image/png" href="CydiaIcon.png" />
   <style>
     :root {
       color-scheme: dark;
@@ -36,16 +37,30 @@
       padding: 22px;
       margin-bottom: 16px;
     }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
     h1 {
-      margin: 0 0 6px;
-      font-size: 24px;
+      margin: 0 0 4px;
+      font-size: 22px;
       letter-spacing: -0.3px;
     }
     .subtitle {
-      margin: 0 0 18px;
+      margin: 0;
       color: var(--muted);
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.45;
     }
     .btn-row {
       display: flex;
@@ -102,8 +117,13 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>AyaPatchouli Repo</h1>
-      <p class="subtitle">Repo APT cho jailbreak rootless (Dopamine, iOS 15+). Bấm bên dưới để thêm nguồn trực tiếp vào Sileo hoặc Zebra.</p>
+      <div class="header">
+        <img class="avatar" src="CydiaIcon.png" alt="AyaPatchouli Repo" />
+        <div>
+          <h1>AyaPatchouli Repo</h1>
+          <p class="subtitle">I've been in the basement. For about 495 years.</p>
+        </div>
+      </div>
       <div class="btn-row">
         <a id="sileo-link" class="btn btn-sileo" href="#">Thêm vào Sileo</a>
         <a id="zebra-link" class="btn btn-zebra" href="#">Thêm vào Zebra</a>
