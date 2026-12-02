@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AyaPatchouli Repo</title>
+  <title>Aya's PatchouliDatabase</title>
   <link rel="icon" type="image/png" href="CydiaIcon.png" />
   <style>
     :root {
@@ -112,6 +112,29 @@
     .pkg-name { font-weight: 600; font-size: 15px; }
     .pkg-meta { color: var(--muted); font-size: 12px; margin: 3px 0 6px; }
     .pkg-desc { color: #d0d5dd; font-size: 13px; line-height: 1.5; margin: 0; }
+    .mini-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      color: #fff;
+      background: #2563eb;
+    }
+    .btn-mini.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
@@ -133,11 +156,39 @@
     </div>
 
     <div class="card">
-      <h2>Gói hiện có</h2>
+      <h2>Gói APT (Sileo / Zebra)</h2>
       <div class="pkg">
         <div class="pkg-name">XMediaMenu</div>
         <div class="pkg-meta">com.ayapatchouli.xmediamenu • Rootless (iphoneos-arm64) • iOS 15+</div>
         <p class="pkg-desc">Thêm nút ba chấm (•••) kèm menu nhỏ trong trình xem ảnh, GIF và video của X (Twitter) để tải thẳng vào Thư viện Ảnh mà không cần Share Sheet.</p>
+      </div>
+      <div class="pkg">
+        <div class="pkg-name">TrollDecrypt</div>
+        <div class="pkg-meta">com.fiore.trolldecrypt • Rootless (iphoneos-arm64) • donato-fiore</div>
+        <p class="pkg-desc">Công cụ giải mã (decrypt) ứng dụng App Store thành file IPA trực tiếp trên iPhone.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ứng dụng TrollStore (.tipa)</h2>
+      <div class="pkg">
+        <div class="pkg-name">Dopamine</div>
+        <div class="pkg-meta">opa334/Dopamine • Jailbreak Rootless iOS 15 – 16</div>
+        <p class="pkg-desc">Jailbreak rootless cho iOS 15–16 (cài trực tiếp qua TrollStore, không cài qua Sileo).</p>
+        <div class="mini-row">
+          <a class="btn-mini" href="apple-magnifier://install?url=https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">Cài qua TrollStore</a>
+          <a class="btn-mini secondary" href="https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">Tải .tipa</a>
+          <a class="btn-mini secondary" href="https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.ipa">Tải .ipa</a>
+        </div>
+      </div>
+      <div class="pkg">
+        <div class="pkg-name">TrollDecrypt</div>
+        <div class="pkg-meta">donato-fiore/TrollDecrypt • Bản TrollStore</div>
+        <p class="pkg-desc">Bản cài độc lập qua TrollStore (cũng có sẵn dạng .deb trong Sileo/Zebra ở trên).</p>
+        <div class="mini-row">
+          <a class="btn-mini" href="apple-magnifier://install?url=https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">Cài qua TrollStore</a>
+          <a class="btn-mini secondary" href="https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">Tải .tipa</a>
+        </div>
       </div>
     </div>
   </div>
