@@ -1,0 +1,56 @@
+{
+  "minVersion": "0.1",
+  "headerImage": "{{BASE_URL}}/banners/featured.jpg",
+  "tintColor": "#10b981",
+  "class": "DepictionTabView",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Chi tiết",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "XSpeedBoost",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Tweak tối ưu hiệu năng và giảm khựng/giật khi lướt **X (Twitter)** trên iOS 15+ (Dopamine Rootless).\n\n- **Tắt Scribe / Telemetry chạy nền**: Ngăn X ghi log theo dõi liên tục xuống đĩa mỗi khi cuộn.\n- **Tắt LivePipeline & nhảy số live-counter**: Giảm tình trạng vẽ lại cell liên tục gây giật khung hình lúc lướt bảng tin.\n- **Tắt bộ đo profiler nội bộ** gây tốn CPU nền.\n- **Giới hạn & dọn cache RAM thông minh** giúp giảm phình RAM trên iOS 15 mà không ảnh hưởng giao diện hay tính năng của X."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Phiên bản",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Hỗ trợ",
+          "text": "iOS 15.0+ (Dopamine Rootless)"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Ứng dụng",
+          "text": "X / Twitter (com.atebits.Tweetie2)"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Thay đổi",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Phát hành bản đầu tiên `com.ayapatchouli.xspeedboost` cho Dopamine rootless (iOS 15+)."
+        }
+      ]
+    }
+  ]
+}

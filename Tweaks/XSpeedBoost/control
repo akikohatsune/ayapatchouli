@@ -1,0 +1,9 @@
+Package: com.ayapatchouli.xspeedboost
+Name: XSpeedBoost
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Tối ưu hiệu năng và giảm giật lag cho X (Twitter) trên iOS 15+: tắt telemetry/scribe chạy nền, tắt nhảy số live-counter gây khựng khi cuộn và tối ưu bộ nhớ đệm.
+Maintainer: AyaPatchouli
+Author: AyaPatchouli
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), firmware (>= 15.0)
