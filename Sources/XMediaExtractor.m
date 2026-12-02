@@ -87,109 +87,151 @@ static NSString * _Nullable XMMStringFromValue(id _Nullable val) {
     return nil;
 }
 
-static BOOL XMMIsMediaEntityObject(id _Nullable obj) {
-    if (!obj) return NO;
-    NSString *clsName = NSStringFromClass([obj class]);
-    if ([clsName containsString:@"EntityMedia"] || [clsName containsString:@"MediaEntity"]) {
-        return YES;
-    }
-    if ([obj respondsToSelector:NSSelectorFromString(@"videoInfo")] ||
-        [obj respondsToSelector:NSSelectorFromString(@"mediaURL")] ||
-        [obj respondsToSelector:NSSelectorFromString(@"mediaURLHttps")]) {
-        return YES;
-    }
-    return NO;
+static BOOL XMMIsAvatarOrProfileURL(NSString * _Nullable urlStr) {
+    if (urlStr.length == 0) return NO;
+    NSString *lower = urlStr.lowercaseString;
+    return [lower containsString:@"profile_images"] ||
+           [lower containsString:@"profile_banners"] ||
+           [lower containsString:@"default_profile"];
 }
 
-static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth, NSHashTable *visited) {
-    if (!root || maxDepth < 0) return nil;
+static BOOL XMMHasVideoVariants(id _Nullable obj) {
+    if (!obj) return NO;
+    id videoInfo = XMMFirstValueForKeys(obj, @[@"videoInfo", @"mediaVideoInfo"]);
+    if (!videoInfo) return NO;
+    NSArray *variants = XMMFirstValueForKeys(videoInfo, @[@"variants", @"videoVariants"]);
+    return [variants isKindOfClass:[NSArray class]] && variants.count > 0;
+}
+
+static BOOL XMMIsPhotoMediaEntity(id _Nullable obj) {
+    if (!obj) return NO;
+    NSString *clsName = NSStringFromClass([obj class]);
+    if (![clsName containsString:@"EntityMedia"] && ![clsName containsString:@"MediaEntity"]) {
+        return NO;
+    }
+    NSString *url = XMMStringFromValue(XMMFirstValueForKeys(obj, @[@"mediaURL", @"mediaURLHttps", @"imageURL"]));
+    return url.length > 0 && !XMMIsAvatarOrProfileURL(url);
+}
+
+static BOOL XMMIsScannableAppClass(Class cls) {
+    if (!cls) return NO;
+    NSString *clsName = NSStringFromClass(cls);
+    return [clsName hasPrefix:@"T1"] ||
+           [clsName hasPrefix:@"TFN"] ||
+           [clsName hasPrefix:@"TFS"] ||
+           [clsName hasPrefix:@"TAV"] ||
+           [clsName hasPrefix:@"_Tt"] ||
+           [clsName containsString:@"Twitter"] ||
+           [clsName containsString:@"Slideshow"] ||
+           [clsName containsString:@"Immersive"] ||
+           [clsName containsString:@"Player"] ||
+           [clsName containsString:@"Media"];
+}
+
+static id _Nullable XMMFindEntityDeep(id _Nullable root,
+                                      BOOL videoOnly,
+                                      NSInteger maxDepth,
+                                      NSHashTable *visited,
+                                      NSInteger *visitBudget) {
+    if (!root || maxDepth < 0 || *visitBudget <= 0) return nil;
     if ([visited containsObject:root]) return nil;
     [visited addObject:root];
+    (*visitBudget)--;
 
-    if (XMMIsMediaEntityObject(root)) {
+    if (XMMHasVideoVariants(root)) {
+        return root;
+    }
+    if (!videoOnly && XMMIsPhotoMediaEntity(root)) {
         return root;
     }
 
-    // Handle arrays/sets (e.g., mediaEntities, slides)
     if ([root isKindOfClass:[NSArray class]]) {
         NSArray *arr = (NSArray *)root;
-        NSUInteger limit = MIN(arr.count, (NSUInteger)6);
+        NSUInteger limit = MIN(arr.count, (NSUInteger)8);
         for (NSUInteger i = 0; i < limit; i++) {
-            id found = XMMFindMediaEntityDeep(arr[i], maxDepth - 1, visited);
+            id found = XMMFindEntityDeep(arr[i], videoOnly, maxDepth - 1, visited, visitBudget);
             if (found) return found;
         }
         return nil;
     }
 
-    // Skip Foundation value types & system UI primitives
+    if ([root isKindOfClass:[NSSet class]]) {
+        NSUInteger count = 0;
+        for (id elem in (NSSet *)root) {
+            if (++count > 8) break;
+            id found = XMMFindEntityDeep(elem, videoOnly, maxDepth - 1, visited, visitBudget);
+            if (found) return found;
+        }
+        return nil;
+    }
+
     if ([root isKindOfClass:[NSString class]] ||
         [root isKindOfClass:[NSNumber class]] ||
         [root isKindOfClass:[NSData class]] ||
         [root isKindOfClass:[NSURL class]] ||
         [root isKindOfClass:[UIColor class]] ||
         [root isKindOfClass:[UIFont class]] ||
-        [root isKindOfClass:[UIImage class]]) {
+        [root isKindOfClass:[UIImage class]] ||
+        [root isKindOfClass:[NSLayoutConstraint class]] ||
+        [root isKindOfClass:[CALayer class]]) {
         return nil;
     }
 
     if (maxDepth == 0) return nil;
 
-    // 1. Check common high-signal property keys first
+    // 1. Check high-signal property keys first
     NSArray<NSString *> *priorityKeys = @[
         @"currentSlide", @"activeSlide", @"mediaEntity", @"currentMediaEntity",
-        @"media", @"entity", @"mediaAsset", @"viewModel", @"statusViewModel",
-        @"status", @"currentStatus", @"tweet", @"mediaEntities", @"entities",
-        @"slides", @"slideViewModels", @"content", @"item", @"currentItem"
+        @"mediaEntities", @"videoInfo", @"media", @"entity", @"mediaAsset",
+        @"viewModel", @"statusViewModel", @"status", @"currentStatus", @"tweet",
+        @"player", @"session", @"sessionProducer", @"currentSession",
+        @"mediaEntitySessionProducible", @"videoContext", @"context",
+        @"slides", @"slideViewModels", @"content", @"item", @"currentItem",
+        @"dataSource", @"delegate"
     ];
     for (NSString *key in priorityKeys) {
         id val = XMMValueForKey(root, key);
         if (val) {
-            id found = XMMFindMediaEntityDeep(val, maxDepth - 1, visited);
+            id found = XMMFindEntityDeep(val, videoOnly, maxDepth - 1, visited, visitBudget);
             if (found) return found;
         }
     }
 
-    // 2. Scan ObjC object ivars on Twitter/T1/TFS/Swift classes
-    NSString *clsName = NSStringFromClass([root class]);
-    BOOL isAppClass = [clsName hasPrefix:@"T1"] ||
-                      [clsName hasPrefix:@"TFN"] ||
-                      [clsName hasPrefix:@"TFS"] ||
-                      [clsName hasPrefix:@"TAV"] ||
-                      [clsName hasPrefix:@"_Tt"] ||
-                      [clsName containsString:@"Twitter"] ||
-                      [clsName containsString:@"Slideshow"] ||
-                      [clsName containsString:@"Immersive"];
-    if (!isAppClass) return nil;
-
+    // 2. Scan ObjC object ivars on app classes (excluding user/avatar/delegate traps)
     Class cls = [root class];
+    if (!XMMIsScannableAppClass(cls)) return nil;
+
     int classHops = 0;
-    while (cls && cls != [NSObject class] && cls != [UIView class] && cls != [UIViewController class] && classHops < 3) {
+    while (cls && cls != [NSObject class] && cls != [UIView class] && cls != [UIViewController class] && classHops < 4) {
         unsigned int count = 0;
         Ivar *ivars = class_copyIvarList(cls, &count);
         for (unsigned int i = 0; i < count; i++) {
+            if (*visitBudget <= 0) break;
             const char *typeEnc = ivar_getTypeEncoding(ivars[i]);
             if (!typeEnc || typeEnc[0] != '@') continue;
             const char *name = ivar_getName(ivars[i]);
             if (!name) continue;
-            NSString *ivarName = [NSString stringWithUTF8String:name];
-            // Only traverse promising ivars to stay fast
-            NSString *lower = ivarName.lowercaseString;
-            if ([lower containsString:@"media"] ||
-                [lower containsString:@"slide"] ||
-                [lower containsString:@"status"] ||
-                [lower containsString:@"entity"] ||
-                [lower containsString:@"viewmodel"] ||
-                [lower containsString:@"video"] ||
-                [lower containsString:@"item"] ||
-                [lower containsString:@"asset"] ||
-                [lower containsString:@"tweet"]) {
-                id val = object_getIvar(root, ivars[i]);
-                if (val) {
-                    id found = XMMFindMediaEntityDeep(val, maxDepth - 1, visited);
-                    if (found) {
-                        free(ivars);
-                        return found;
-                    }
+            NSString *lower = [[NSString stringWithUTF8String:name] lowercaseString];
+
+            // Skip irrelevant UI / account / avatar fields
+            if ([lower containsString:@"avatar"] ||
+                [lower containsString:@"profile"] ||
+                [lower containsString:@"account"] ||
+                [lower containsString:@"constraint"] ||
+                [lower containsString:@"button"] ||
+                [lower containsString:@"label"] ||
+                [lower containsString:@"gesture"] ||
+                [lower containsString:@"color"] ||
+                [lower containsString:@"font"]) {
+                continue;
+            }
+
+            id val = object_getIvar(root, ivars[i]);
+            if (val) {
+                id found = XMMFindEntityDeep(val, videoOnly, maxDepth - 1, visited, visitBudget);
+                if (found) {
+                    free(ivars);
+                    return found;
                 }
             }
         }
@@ -232,13 +274,11 @@ static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth
 + (nullable XMediaItem *)extractMediaFromSlideshowController:(UIViewController *)slideshowVC {
     if (!slideshowVC) return nil;
 
-    // 1. Direct slide lookup (T1SlideshowViewController)
-    id currentSlide = XMMFirstValueForKeys(slideshowVC, @[
-        @"currentSlide",
-        @"activeSlide",
-        @"selectedSlide"
-    ]);
+    // Build ordered list of scan targets (most specific to currently visible media first)
+    NSMutableArray *targets = [NSMutableArray array];
 
+    // 1. Current slide (T1SlideshowViewController)
+    id currentSlide = XMMFirstValueForKeys(slideshowVC, @[@"currentSlide", @"activeSlide", @"selectedSlide"]);
     if (!currentSlide) {
         NSArray *slides = XMMFirstValueForKeys(slideshowVC, @[@"slides", @"slideViewModels"]);
         NSNumber *idxNum = XMMFirstValueForKeys(slideshowVC, @[@"currentSlideIndex", @"selectedSlideIndex", @"currentIndex"]);
@@ -249,44 +289,82 @@ static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth
             }
         }
     }
+    if (currentSlide) [targets addObject:currentSlide];
 
-    if (currentSlide) {
-        NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
-        id entity = XMMFindMediaEntityDeep(currentSlide, 3, visited);
-        XMediaItem *item = [self xmm_parseMediaEntity:entity slide:currentSlide];
-        if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
-            return item;
-        }
-    }
+    // 2. Visible video player views on screen (e.g. TAVPlayerView, T1PlayerView)
+    NSArray<UIView *> *playerViews = [self xmm_findVisiblePlayerViewsInView:slideshowVC.view];
+    [targets addObjectsFromArray:playerViews];
 
-    // 2. Check center visible UICollectionViewCell (for X Immersive Video / vertical feed viewers)
+    // 3. Center visible UICollectionViewCell (X Immersive Video feed)
     UIView *centerCell = [self xmm_findCenterVisibleCollectionCellInView:slideshowVC.view];
-    if (centerCell) {
-        NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
-        id entity = XMMFindMediaEntityDeep(centerCell, 4, visited);
-        XMediaItem *item = [self xmm_parseMediaEntity:entity slide:centerCell];
-        if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
-            return item;
-        }
-    }
+    if (centerCell) [targets addObject:centerCell];
 
-    // 3. Deep scan slideshowVC and its child view controllers
-    NSMutableArray<UIViewController *> *vcsToScan = [NSMutableArray arrayWithObject:slideshowVC];
+    // 4. The VC itself and its child VCs
+    [targets addObject:slideshowVC];
     if (slideshowVC.childViewControllers.count > 0) {
-        [vcsToScan addObjectsFromArray:slideshowVC.childViewControllers];
+        [targets addObjectsFromArray:slideshowVC.childViewControllers];
     }
 
-    for (UIViewController *vc in vcsToScan) {
+    // PASS 1: Prioritize finding a Video/GIF entity (with videoInfo.variants) across all targets!
+    for (id target in targets) {
         NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
-        id entity = XMMFindMediaEntityDeep(vc, 4, visited);
-        XMediaItem *item = [self xmm_parseMediaEntity:entity slide:currentSlide];
-        if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
-            return item;
+        NSInteger budget = 350;
+        id videoEntity = XMMFindEntityDeep(target, YES, 6, visited, &budget);
+        if (videoEntity) {
+            XMediaItem *item = [self xmm_parseMediaEntity:videoEntity slide:currentSlide];
+            if (item && (item.bestURLString.length > 0 || item.variants.count > 0)) {
+                return item;
+            }
         }
     }
 
-    // 4. Fallback: inspect view hierarchy for active AVPlayer or largest UIImageView
-    return [self xmm_fallbackExtractFromView:slideshowVC.view];
+    // PASS 2: Look for a Photo entity (excluding profile/avatar URLs)
+    for (id target in targets) {
+        NSHashTable *visited = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
+        NSInteger budget = 250;
+        id photoEntity = XMMFindEntityDeep(target, NO, 5, visited, &budget);
+        if (photoEntity) {
+            XMediaItem *item = [self xmm_parseMediaEntity:photoEntity slide:currentSlide];
+            if (item && item.bestURLString.length > 0) {
+                return item;
+            }
+        }
+    }
+
+    // PASS 3: View hierarchy fallback (AVPlayer MP4 or large non-avatar UIImageView)
+    return [self xmm_fallbackExtractFromView:slideshowVC.view hasPlayerViews:(playerViews.count > 0)];
+}
+
++ (NSArray<UIView *> *)xmm_findVisiblePlayerViewsInView:(UIView *)rootView {
+    if (!rootView) return @[];
+    NSMutableArray<UIView *> *result = [NSMutableArray array];
+    CGRect rootBounds = rootView.bounds;
+
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:rootView];
+    while (queue.count > 0) {
+        UIView *view = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+
+        if (view.hidden || view.alpha < 0.01) continue;
+
+        NSString *clsName = NSStringFromClass([view class]);
+        BOOL looksLikePlayer = [clsName containsString:@"PlayerView"] ||
+                               [clsName containsString:@"TAVPlayer"] ||
+                               [clsName containsString:@"VideoView"] ||
+                               [view.layer isKindOfClass:[AVPlayerLayer class]];
+        if (looksLikePlayer) {
+            CGRect frameInRoot = [view convertRect:view.bounds toView:rootView];
+            if (CGRectIntersectsRect(frameInRoot, rootBounds) &&
+                frameInRoot.size.width > 120 && frameInRoot.size.height > 120) {
+                [result addObject:view];
+            }
+        }
+
+        if (view.subviews.count > 0) {
+            [queue addObjectsFromArray:view.subviews];
+        }
+    }
+    return result;
 }
 
 + (nullable UIView *)xmm_findCenterVisibleCollectionCellInView:(UIView *)rootView {
@@ -386,7 +464,7 @@ static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth
         @"url"
     ]));
 
-    if (photoURL.length == 0) {
+    if (photoURL.length == 0 || XMMIsAvatarOrProfileURL(photoURL)) {
         photoURL = XMMStringFromValue(XMMFirstValueForKeys(slide, @[
             @"imageURLString",
             @"imageURL",
@@ -394,7 +472,7 @@ static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth
         ]));
     }
 
-    if (photoURL.length > 0) {
+    if (photoURL.length > 0 && !XMMIsAvatarOrProfileURL(photoURL)) {
         item.type = XMediaTypePhoto;
         item.bestURLString = [self originalQualityImageURLString:photoURL];
         return item;
@@ -410,7 +488,7 @@ static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth
     return nil;
 }
 
-+ (nullable XMediaItem *)xmm_fallbackExtractFromView:(UIView *)rootView {
++ (nullable XMediaItem *)xmm_fallbackExtractFromView:(UIView *)rootView hasPlayerViews:(BOOL)hasPlayerViews {
     if (!rootView) return nil;
 
     NSString *foundVideoURL = nil;
@@ -448,10 +526,18 @@ static id _Nullable XMMFindMediaEntityDeep(id _Nullable root, NSInteger maxDepth
             }
         }
 
-        if ([view isKindOfClass:[UIImageView class]]) {
+        // Only consider UIImageView fallback if this is NOT a video player screen
+        // and explicitly exclude small / circular user avatar image views.
+        if (!hasPlayerViews && [view isKindOfClass:[UIImageView class]]) {
             UIImageView *iv = (UIImageView *)view;
-            if (iv.image) {
-                CGFloat area = iv.bounds.size.width * iv.bounds.size.height;
+            CGFloat w = iv.bounds.size.width;
+            CGFloat h = iv.bounds.size.height;
+            CGFloat minDim = MIN(w, h);
+            BOOL looksLikeAvatar = (minDim < 120.0) ||
+                                   (iv.layer.cornerRadius >= (minDim / 2.0 - 2.0) && iv.layer.masksToBounds) ||
+                                   [NSStringFromClass([iv class]).lowercaseString containsString:@"avatar"];
+            if (iv.image && !looksLikeAvatar) {
+                CGFloat area = w * h;
                 if (area > bestImageArea) {
                     bestImageArea = area;
                     bestImage = iv.image;
