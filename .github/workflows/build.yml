@@ -26,11 +26,27 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
+      - name: Cache Theos toolchain & SDK
+        id: cache-theos
+        uses: actions/cache@v4
+        with:
+          path: ~/theos
+          key: theos-ubuntu24-v1
+
       - name: Install Theos, Linux iOS toolchain & SDK
         env:
           CI: "true"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          if [ ! -f "$HOME/theos/makefiles/common.mk" ] || [ -z "$(ls -A "$HOME/theos/sdks" 2>/dev/null)" ]; then
+            bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)" || {
+              echo "install-theos hit API rate limit; installing patched SDK directly with GITHUB_TOKEN..."
+              mkdir -p "$HOME/theos/sdks"
+              SDK_URL=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/theos/sdks/releases/latest \
+                | python3 -c "import sys, json; assets = json.load(sys.stdin).get('assets', []); print(next((a['browser_download_url'] for a in assets if 'iPhoneOS15' in a['name'] or 'iPhoneOS16' in a['name'] or a['name'].endswith('.sdk.tar.xz')), ''))")
+              curl -fsSL -L "$SDK_URL" | tar -xJf - -C "$HOME/theos/sdks"
+            }
+          fi
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
       - name: Build rootless .debs
