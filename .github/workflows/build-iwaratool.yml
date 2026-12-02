@@ -46,7 +46,13 @@ jobs:
         run: |
           cd build/flet-src
           set +e
-          flet build ipa --flutter-build-args="--no-codesign" -v
+          flet build ipa \
+            --yes \
+            --no-rich-output \
+            --python-version 3.12 \
+            --build-version "${{ steps.stage.outputs.version }}" \
+            --flutter-build-args="--no-codesign" \
+            -v
           FLET_RC=$?
           set -e
           echo "flet build ipa exited with code $FLET_RC"
