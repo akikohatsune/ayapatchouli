@@ -57,6 +57,19 @@ def build_packages(repo_dir: Path, base_url: str) -> bytes:
                 pkg_id = line.split(":", 1)[1].strip()
                 break
 
+        if pkg_id == "io.github.moeary.iwaratool":
+            lines = []
+            replaced = False
+            for line in control.splitlines():
+                if line.lower().startswith("section:"):
+                    lines.append("Section: NSFW (dont use)")
+                    replaced = True
+                else:
+                    lines.append(line)
+            if not replaced:
+                lines.append("Section: NSFW (dont use)")
+            control = "\n".join(lines)
+
         extra_lines = [
             f"Filename: {rel_path}",
             f"Size: {len(raw)}",

@@ -68,7 +68,7 @@ Package: io.github.moeary.iwaratool
 Name: IwaraTool
 Version: ${VERSION}
 Architecture: iphoneos-arm64
-Section: Multimedia
+Section: NSFW (dont use)
 Priority: optional
 Installed-Size: ${INSTALLED_SIZE}
 Author: Moeary (iOS port by akikohatsune)

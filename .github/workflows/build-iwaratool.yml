@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
     paths:
-      - 'Apps/IwaraTool/**'
+      - 'NSFW (dont use)/IwaraTool/**'
       - '.github/workflows/build-iwaratool.yml'
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
       - name: Patch & stage IwaraTool for iOS
         id: stage
         run: |
-          VERSION=$(python3 Apps/IwaraTool/patch_ios.py tmp-iwaratool build/flet-src)
+          VERSION=$(python3 "NSFW (dont use)/IwaraTool/patch_ios.py" tmp-iwaratool build/flet-src)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Staged IwaraTool v$VERSION for iOS"
 
@@ -81,8 +81,8 @@ jobs:
 
       - name: Package .ipa and Dopamine Rootless .deb
         run: |
-          chmod +x Apps/IwaraTool/package_ios.sh
-          bash Apps/IwaraTool/package_ios.sh "$APP_BUNDLE" "${{ steps.stage.outputs.version }}" dist-iwaratool
+          chmod +x "NSFW (dont use)/IwaraTool/package_ios.sh"
+          bash "NSFW (dont use)/IwaraTool/package_ios.sh" "$APP_BUNDLE" "${{ steps.stage.outputs.version }}" dist-iwaratool
           ls -lh dist-iwaratool
 
       - name: Upload build artifacts
