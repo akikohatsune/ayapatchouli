@@ -38,18 +38,41 @@ fi
 # Strip any stale _CodeSignature so ad-hoc signing is clean
 find "$APP_DST" -name "_CodeSignature" -type d -exec rm -rf {} + 2>/dev/null || true
 
-# Ad-hoc sign all Mach-O binaries inside the bundle with ldid (for Dopamine Rootless & TrollStore)
-if command -v ldid >/dev/null 2>&1; then
-  while IFS= read -r -d '' bin; do
-    if file "$bin" | grep -q "Mach-O"; then
-      chmod +x "$bin" || true
-      ldid -S "$bin"
-    fi
-  done < <(find "$APP_DST" -type f -print0)
-else
-  echo "Warning: ldid not found; falling back to codesign --sign -" >&2
-  codesign --force --deep --sign - "$APP_DST"
+# Create iOS 15+ Dopamine Rootless / TrollStore entitlements (with proper container)
+ENTITLEMENTS="$WORK_DIR/entitlements.plist"
+cat > "$ENTITLEMENTS" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>application-identifier</key>
+    <string>io.github.moeary.iwaratool</string>
+    <key>com.apple.private.security.container-required</key>
+    <string>io.github.moeary.iwaratool</string>
+    <key>get-task-allow</key>
+    <true/>
+</dict>
+</plist>
+EOF
+
+# Ad-hoc sign using macOS native codesign (generates SHA-256 + DER entitlements required by iOS 15+ / Dopamine)
+# Sign inner binaries/libraries first, then frameworks, then the main .app bundle with entitlements.
+while IFS= read -r -d '' lib; do
+  if file "$lib" | grep -q "Mach-O"; then
+    chmod +x "$lib" || true
+    codesign --force --sign - --timestamp=none "$lib"
+  fi
+done < <(find "$APP_DST" -type f \( -name "*.dylib" -o -name "*.so" \) -print0)
+
+if [ -d "$APP_DST/Frameworks" ]; then
+  for fw in "$APP_DST/Frameworks"/*.framework; do
+    [ -d "$fw" ] || continue
+    codesign --force --sign - --timestamp=none "$fw"
+  done
 fi
+
+codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" "$APP_DST"
+codesign -dvv --entitlements :- "$APP_DST" 2>&1 | head -n 30 || true
 
 # 1. Build .ipa (for TrollStore / AltStore / SideStore / Sideloadly)
 IPA_PATH="$(cd "$OUT_DIR" && pwd)/IwaraTool-iOS-${VERSION}.ipa"
