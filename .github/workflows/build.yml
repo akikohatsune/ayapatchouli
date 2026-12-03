@@ -77,6 +77,11 @@ jobs:
           if [ -n "$IWARA_URL" ]; then
             curl -fsSL -L -o "public/debs/$(basename "$IWARA_URL")" "$IWARA_URL"
           fi
+          # Fetch latest rootless Touhou 6 (EoSD) .deb from this repo's th06-latest release
+          TH06_URL=$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/tags/th06-latest" 2>/dev/null | python3 -c "import sys, json; assets = json.load(sys.stdin).get('assets', []); print(next((a['browser_download_url'] for a in assets if a['name'].endswith('iphoneos-arm64.deb')), ''))" 2>/dev/null || true)
+          if [ -n "$TH06_URL" ]; then
+            curl -fsSL -L -o "public/debs/$(basename "$TH06_URL")" "$TH06_URL"
+          fi
           # Mirror original rootful AppStore++ .deb from cokepokes.github.io
           curl -fsSL -L -o "public/debs/com.cokepokes.appstoreplusplus_0.10.1-5_iphoneos-arm.deb" \
             "https://cokepokes.github.io/deb/com.cokepokes.appstoreplusplus_0.10.1-5_iphoneos-arm.deb"
