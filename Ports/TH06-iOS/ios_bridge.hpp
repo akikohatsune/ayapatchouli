@@ -25,6 +25,9 @@ uint16_t TH06_GetTouchButtons(void);
 // Returns top safe-area inset in physical pixels (for portrait viewport alignment).
 int TH06_GetTopSafeInsetPixels(void);
 
+// Returns path to bundled read-only gamedata directory inside TH06.app (or NULL).
+const char *TH06_GetBundleDataDir(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,68 @@
+{
+  "minVersion": "0.1",
+  "headerImage": "{{BASE_URL}}/banners/featured.jpg",
+  "tintColor": "#dc2e3d",
+  "class": "DepictionTabView",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Chi tiết",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Touhou 6 ~ Embodiment of Scarlet Devil",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Bản port **iOS arm64 native** từ nhánh `portable` của **GensokyoClub/th06** (All-in-One kèm sẵn data v1.02h English + nhạc nền WAV gốc, cài xong vào chơi luôn).\n\n- **OpenGL ES 2.0** mượt 60 FPS trên iPhone 6s (khóa màn ngang chuẩn 4:3)\n- **Cụm phím cảm ứng UIKit**: cần analog nổi 8 hướng ở lề trái + `SHOT`, `BOMB`, `SLOW` (Focus), công tắc `AUTO` bắn tự động, `SKIP`, `MENU` ở lề phải + rung Taptic Engine\n- Hỗ trợ tay cầm MFi / Bluetooth\n- Stream trực tiếp nhạc nền và `.DAT` từ bundle ứng dụng, không tốn nhân đôi bộ nhớ máy"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Phiên bản",
+          "text": "1.0.2-2"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Hỗ trợ",
+          "text": "iOS 14.0+ arm64 (Dopamine Rootless)"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Danh mục",
+          "text": "Games"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Thay đổi",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.2-2",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Tích hợp sẵn toàn bộ data Touhou 6 v1.02h English (`th06e_*.DAT`) và 17 bản nhạc nền `bgm/*.wav` (cài xong mở lên chơi ngay)."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.2-1",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Bản port iOS arm64 đầu tiên với OpenGL ES 2.0 và bộ điều khiển cảm ứng chuyên dụng."
+        }
+      ]
+    }
+  ]
+}

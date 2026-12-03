@@ -228,12 +228,12 @@ def patch_webgl(staged: Path) -> None:
     i32 y = SDL_WINDOWPOS_UNDEFINED;
 
 #ifdef __IPHONEOS__
-    flags |= SDL_WINDOW_FULLSCREEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+    flags |= SDL_WINDOW_FULLSCREEN | SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALLOW_HIGHDPI;
     SDL_DisplayMode dm;
     if (SDL_GetDesktopDisplayMode(0, &dm) == 0)
     {
-        width = dm.w;
-        height = dm.h;
+        width = (dm.w >= dm.h) ? dm.w : dm.h;
+        height = (dm.w >= dm.h) ? dm.h : dm.w;
     }
 #else
     if (g_Supervisor.cfg.windowed == 0)
@@ -294,25 +294,16 @@ void WebGL::ComputeIOSDisplayRect(i32 &dstX, i32 &dstY, i32 &dstW, i32 &dstH) co
     {
         SDL_GL_GetDrawableSize(this->window, &dw, &dh);
     }
-    if (dh >= dw)
+    // Strictly Landscape: centered 4:3 with side margins for touch controls
+    dstH = dh;
+    dstW = (dh * GAME_WINDOW_WIDTH) / GAME_WINDOW_HEIGHT;
+    if (dstW > dw)
     {
-        // Portrait: top-aligned 4:3 below status bar, leaving bottom half for touch controls
         dstW = dw;
         dstH = (dw * GAME_WINDOW_HEIGHT) / GAME_WINDOW_WIDTH;
-        dstX = 0;
-        i32 topInset = TH06_GetTopSafeInsetPixels();
-        dstY = dh - dstH - topInset;
-        if (dstY < 0)
-            dstY = 0;
     }
-    else
-    {
-        // Landscape: centered 4:3 with side margins for touch controls
-        dstH = dh;
-        dstW = (dh * GAME_WINDOW_WIDTH) / GAME_WINDOW_HEIGHT;
-        dstX = (dw - dstW) / 2;
-        dstY = 0;
-    }
+    dstX = (dw - dstW) / 2;
+    dstY = (dh - dstH) / 2;
 }
 #endif
 
@@ -449,6 +440,17 @@ def patch_texthelper(staged: Path) -> None:
 
 
 def patch_filesystem(staged: Path) -> None:
+    hpp = staged / "src" / "FileSystem.hpp"
+    replace_exact(
+        hpp,
+        "FILE *FopenUTF8(const char *filepath, const char *mode);",
+        """FILE *FopenUTF8(const char *filepath, const char *mode);
+#ifdef __IPHONEOS__
+const char *ResolveBundledOrDocPath(const char *filepath);
+#endif""",
+        "FileSystem.hpp ResolveBundledOrDocPath",
+    )
+
     cpp = staged / "src" / "FileSystem.cpp"
     replace_exact(
         cpp,
@@ -457,11 +459,13 @@ def patch_filesystem(staged: Path) -> None:
 #ifndef _WIN32
     return std::fopen(filepath, mode);""",
         """#ifdef __IPHONEOS__
+#include "ios_bridge.hpp"
 #include <dirent.h>
 #include <strings.h>
 #include <string>
+#include <unistd.h>
 
-static std::string ResolveCaseInsensitivePath(const char *rawPath)
+static std::string ResolveCaseInsensitiveInBase(const std::string &baseDir, const char *rawPath)
 {
     std::string p(rawPath);
     for (char &c : p)
@@ -469,7 +473,7 @@ static std::string ResolveCaseInsensitivePath(const char *rawPath)
         if (c == '\\\\')
             c = '/';
     }
-    std::string current = (!p.empty() && p[0] == '/') ? "/" : ".";
+    std::string current = (!p.empty() && p[0] == '/') ? "/" : baseDir;
     size_t pos = (!p.empty() && p[0] == '/') ? 1 : 0;
 
     while (pos < p.size())
@@ -504,24 +508,84 @@ static std::string ResolveCaseInsensitivePath(const char *rawPath)
     }
     return current;
 }
+
+const char *FileSystem::ResolveBundledOrDocPath(const char *filepath)
+{
+    static thread_local std::string s_resolved;
+    if (access(filepath, R_OK) == 0)
+        return filepath;
+
+    s_resolved = ResolveCaseInsensitiveInBase(".", filepath);
+    if (!s_resolved.empty() && access(s_resolved.c_str(), R_OK) == 0)
+        return s_resolved.c_str();
+
+    const char *bundleDir = TH06_GetBundleDataDir();
+    if (bundleDir && bundleDir[0] != '\\0')
+    {
+        std::string direct = std::string(bundleDir) + "/" + filepath;
+        if (access(direct.c_str(), R_OK) == 0)
+        {
+            s_resolved = direct;
+            return s_resolved.c_str();
+        }
+        s_resolved = ResolveCaseInsensitiveInBase(bundleDir, filepath);
+        if (!s_resolved.empty() && access(s_resolved.c_str(), R_OK) == 0)
+            return s_resolved.c_str();
+    }
+    return filepath;
+}
 #endif
 
 FILE *FileSystem::FopenUTF8(const char *filepath, const char *mode)
 {
 #ifndef _WIN32
-    FILE *f = std::fopen(filepath, mode);
 #ifdef __IPHONEOS__
-    if (f == NULL && mode != NULL && mode[0] == 'r')
+    if (mode != NULL && mode[0] == 'r')
     {
-        std::string resolved = ResolveCaseInsensitivePath(filepath);
-        if (!resolved.empty())
-        {
-            f = std::fopen(resolved.c_str(), mode);
-        }
+        const char *resolved = FileSystem::ResolveBundledOrDocPath(filepath);
+        return std::fopen(resolved, mode);
     }
 #endif
-    return f;""",
-        "FileSystem.cpp iOS case-insensitive lookup",
+    return std::fopen(filepath, mode);""",
+        "FileSystem.cpp iOS bundle + Documents lookup",
+    )
+
+
+def patch_i18n_and_sound(staged: Path) -> None:
+    i18n = staged / "src" / "i18n.hpp"
+    replace_exact(
+        i18n,
+        "#define TH_LANG TH_JP",
+        "#define TH_LANG TH_EN",
+        "i18n.hpp switch to TH_EN",
+    )
+    replace_exact(
+        i18n,
+        """#define TH_EN_CM_DAT_FILE "KOUMAKYO_CM.dat"
+#define TH_EN_ED_DAT_FILE "KOUMAKYO_ED.dat"
+#define TH_EN_IN_DAT_FILE "KOUMAKYO_IN.dat"
+#define TH_EN_MD_DAT_FILE "KOUMAKYO_MD.dat"
+#define TH_EN_ST_DAT_FILE "KOUMAKYO_ST.dat"
+#define TH_EN_TL_DAT_FILE "KOUMAKYO_TL.dat\"""",
+        """#define TH_EN_CM_DAT_FILE "th06e_CM.DAT"
+#define TH_EN_ED_DAT_FILE "th06e_ED.DAT"
+#define TH_EN_IN_DAT_FILE "th06e_IN.DAT"
+#define TH_EN_MD_DAT_FILE "th06e_MD.DAT"
+#define TH_EN_ST_DAT_FILE "th06e_ST.DAT"
+#define TH_EN_TL_DAT_FILE "th06e_TL.DAT\"""",
+        "i18n.hpp th06e DAT filenames",
+    )
+
+    sp = staged / "src" / "SoundPlayer.cpp"
+    replace_exact(
+        sp,
+        '    fileStream = SDL_RWFromFile(path, "r");',
+        """#ifdef __IPHONEOS__
+    fileStream = SDL_RWFromFile(FileSystem::ResolveBundledOrDocPath(path), "rb");
+#else
+    fileStream = SDL_RWFromFile(path, "r");
+#endif""",
+        "SoundPlayer.cpp resolve BGM path from bundle",
     )
 
 
@@ -540,6 +604,16 @@ def patch_errorcontext(staged: Path) -> None:
             std::fclose(logFile);
         }""",
         "GameErrorContext.cpp null check",
+    )
+
+
+def patch_zunmath(staged: Path) -> None:
+    hpp = staged / "src" / "ZunMath.hpp"
+    replace_exact(
+        hpp,
+        "#if __cplusplus >= 202002L",
+        "#if __cplusplus >= 202002L && !defined(__IPHONEOS__)",
+        "ZunMath.hpp bitops fallback for Clang 11 libc++",
     )
 
 
@@ -634,7 +708,9 @@ def main() -> None:
     patch_controller(staged)
     patch_texthelper(staged)
     patch_filesystem(staged)
+    patch_i18n_and_sound(staged)
     patch_errorcontext(staged)
+    patch_zunmath(staged)
     patch_main(staged)
 
     print("Successfully staged and patched Touhou 6 (EoSD-portable) for iOS!")

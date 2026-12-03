@@ -2,6 +2,8 @@
 packages/
 public/
 *.deb
+*.ipa
+dist-th06/
 __pycache__/
 *.pyc
 .DS_Store

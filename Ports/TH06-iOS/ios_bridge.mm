@@ -23,6 +23,12 @@ static std::atomic<uint16_t> g_StickBits{0};
 static std::atomic<uint16_t> g_ActionBits{0};
 static std::atomic<bool> g_AutoShoot{false};
 
+// Required by @available() checks in SDL2 when cross-linking with Linux Theos Clang
+extern "C" int32_t __isOSVersionAtLeast(int32_t major, int32_t minor, int32_t subminor) {
+    NSOperatingSystemVersion ver = { major, minor, subminor };
+    return [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:ver] ? 1 : 0;
+}
+
 @interface TH06StickView : UIView
 @property (nonatomic, strong) UIView *baseCircle;
 @property (nonatomic, strong) UIView *knobCircle;
@@ -42,7 +48,7 @@ static std::atomic<bool> g_AutoShoot{false};
         _baseCircle.layer.cornerRadius = 64;
         _baseCircle.layer.borderWidth = 2.0;
         _baseCircle.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
-        _baseCircle.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08].CGColor;
+        _baseCircle.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
         _baseCircle.userInteractionEnabled = NO;
         [self addSubview:_baseCircle];
 
@@ -291,56 +297,24 @@ static std::atomic<bool> g_AutoShoot{false};
         safe = self.safeAreaInsets;
     }
 
-    BOOL isPortrait = (h >= w);
-    if (isPortrait) {
-        // Top 4:3 is the Touhou 6 game viewport; bottom area is dedicated touch deck
-        CGFloat gameBottom = safe.top + (w * 0.75);
-        CGFloat deckTop = gameBottom + 8.0;
-        CGFloat deckHeight = MAX(180.0, h - safe.bottom - deckTop);
+    // Landscape-only: 4:3 game centered, controls positioned cleanly on left and right margins
+    CGFloat leftX = safe.left + 8.0;
+    CGFloat rightEdge = w - safe.right - 8.0;
 
-        // Top utility strip right under the 4:3 screen
-        CGFloat utilY = deckTop + 4.0;
-        self.menuBtn.frame = CGRectMake(14.0, utilY, 58.0, 30.0);
-        self.skipBtn.frame = CGRectMake(80.0, utilY, 58.0, 30.0);
-        self.autoBtn.frame = CGRectMake(w - 72.0, utilY, 58.0, 30.0);
+    self.menuBtn.frame = CGRectMake(leftX, safe.top + 8.0, 56.0, 28.0);
+    self.skipBtn.frame = CGRectMake(leftX + 62.0, safe.top + 8.0, 56.0, 28.0);
+    self.autoBtn.frame = CGRectMake(rightEdge - 56.0, safe.top + 8.0, 56.0, 28.0);
 
-        CGFloat padTop = utilY + 38.0;
-        CGFloat padHeight = MAX(140.0, (deckTop + deckHeight) - padTop - 8.0);
+    CGFloat stickSize = MIN(185.0, h * 0.65);
+    self.stickView.frame = CGRectMake(leftX, h - safe.bottom - stickSize - 8.0, stickSize, stickSize);
 
-        // Left half: generous floating stick zone
-        self.stickView.frame = CGRectMake(8.0, padTop, w * 0.48, padHeight);
+    CGFloat shootSize = 68.0;
+    CGFloat secSize = 56.0;
+    CGFloat bottomY = h - safe.bottom - 12.0;
 
-        // Right half: ergonomic diamond/cluster (SHOT large, BOMB & SLOW easy thumb reach)
-        CGFloat rx = w * 0.52;
-        CGFloat rw = w * 0.46;
-        CGFloat cy = padTop + padHeight * 0.52;
-
-        CGFloat shootSize = 72.0;
-        CGFloat secSize = 60.0;
-
-        self.shootBtn.frame = CGRectMake(rx + rw - shootSize - 8.0, cy - shootSize * 0.5, shootSize, shootSize);
-        self.bombBtn.frame  = CGRectMake(rx + 6.0, cy - secSize - 4.0, secSize, secSize);
-        self.focusBtn.frame = CGRectMake(rx + 6.0, cy + 8.0, secSize, secSize);
-    } else {
-        // Landscape: 4:3 game centered, controls on left and right margins
-        CGFloat leftX = safe.left + 8.0;
-        CGFloat rightEdge = w - safe.right - 8.0;
-
-        self.menuBtn.frame = CGRectMake(leftX, safe.top + 8.0, 56.0, 28.0);
-        self.skipBtn.frame = CGRectMake(leftX + 62.0, safe.top + 8.0, 56.0, 28.0);
-        self.autoBtn.frame = CGRectMake(rightEdge - 56.0, safe.top + 8.0, 56.0, 28.0);
-
-        CGFloat stickSize = MIN(170.0, h * 0.58);
-        self.stickView.frame = CGRectMake(leftX, h - safe.bottom - stickSize - 10.0, stickSize, stickSize);
-
-        CGFloat shootSize = 66.0;
-        CGFloat secSize = 54.0;
-        CGFloat bottomY = h - safe.bottom - 14.0;
-
-        self.shootBtn.frame = CGRectMake(rightEdge - shootSize, bottomY - shootSize, shootSize, shootSize);
-        self.bombBtn.frame  = CGRectMake(rightEdge - shootSize - secSize - 10.0, bottomY - secSize - 4.0, secSize, secSize);
-        self.focusBtn.frame = CGRectMake(rightEdge - secSize - 4.0, bottomY - shootSize - secSize - 12.0, secSize, secSize);
-    }
+    self.shootBtn.frame = CGRectMake(rightEdge - shootSize, bottomY - shootSize, shootSize, shootSize);
+    self.bombBtn.frame  = CGRectMake(rightEdge - shootSize - secSize - 10.0, bottomY - secSize - 4.0, secSize, secSize);
+    self.focusBtn.frame = CGRectMake(rightEdge - secSize - 4.0, bottomY - shootSize - secSize - 10.0, secSize, secSize);
 }
 
 @end
@@ -349,6 +323,9 @@ static TH06TouchOverlayView *g_OverlayView = nil;
 
 extern "C" int TH06_InitIOS(void) {
     @autoreleasepool {
+        // 0. Lock SDL2 UIKit window strictly to Landscape
+        SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+
         // 1. Keep screen awake while playing
         dispatch_async(dispatch_get_main_queue(), ^{
             [UIApplication sharedApplication].idleTimerDisabled = YES;
@@ -376,14 +353,18 @@ extern "C" int TH06_InitIOS(void) {
                 }
             }
 
-            // Check if any Touhou 6 .DAT archive exists in Documents
-            NSArray<NSString *> *contents = [fm contentsOfDirectoryAtPath:docsDir error:nil];
+            // Check if any Touhou 6 .DAT archive exists in Documents OR bundled gamedata
             BOOL hasDat = NO;
-            for (NSString *name in contents) {
-                if ([[name.pathExtension lowercaseString] isEqualToString:@"dat"]) {
-                    hasDat = YES;
-                    break;
+            NSString *bundleDataDir = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"gamedata"];
+            for (NSString *checkDir in @[docsDir, bundleDataDir]) {
+                NSArray<NSString *> *contents = [fm contentsOfDirectoryAtPath:checkDir error:nil];
+                for (NSString *name in contents) {
+                    if ([[name.pathExtension lowercaseString] isEqualToString:@"dat"]) {
+                        hasDat = YES;
+                        break;
+                    }
                 }
+                if (hasDat) break;
             }
             if (!hasDat) {
                 SDL_ShowSimpleMessageBox(
@@ -464,4 +445,17 @@ extern "C" int TH06_GetTopSafeInsetPixels(void) {
         dispatch_sync(dispatch_get_main_queue(), compute);
     }
     return insetPx;
+}
+
+extern "C" const char *TH06_GetBundleDataDir(void) {
+    static char s_bundleDataPath[1024] = {0};
+    if (s_bundleDataPath[0] == '\0') {
+        @autoreleasepool {
+            NSString *dir = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"gamedata"];
+            if (dir) {
+                strlcpy(s_bundleDataPath, dir.UTF8String, sizeof(s_bundleDataPath));
+            }
+        }
+    }
+    return s_bundleDataPath[0] ? s_bundleDataPath : nullptr;
 }
