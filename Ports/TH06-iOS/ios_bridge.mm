@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
+#import <AudioToolbox/AudioToolbox.h>
 #import <SDL2/SDL.h>
 #import <SDL2/SDL_syswm.h>
 
@@ -458,4 +459,149 @@ extern "C" const char *TH06_GetBundleDataDir(void) {
         }
     }
     return s_bundleDataPath[0] ? s_bundleDataPath : nullptr;
+}
+
+static int SDLCALL TH06_FreeMemRWClose(SDL_RWops *context) {
+    if (context) {
+        void *buf = context->hidden.mem.base;
+        SDL_FreeRW(context);
+        free(buf);
+    }
+    return 0;
+}
+
+static void WriteLE16(uint8_t *p, uint16_t v) {
+    p[0] = (uint8_t)(v & 0xFF);
+    p[1] = (uint8_t)((v >> 8) & 0xFF);
+}
+
+static void WriteLE32(uint8_t *p, uint32_t v) {
+    p[0] = (uint8_t)(v & 0xFF);
+    p[1] = (uint8_t)((v >> 8) & 0xFF);
+    p[2] = (uint8_t)((v >> 16) & 0xFF);
+    p[3] = (uint8_t)((v >> 24) & 0xFF);
+}
+
+extern "C" SDL_RWops *TH06_OpenBGMStream(const char *path) {
+    if (!path) return nullptr;
+    if (access(path, R_OK) == 0) {
+        return SDL_RWFromFile(path, "rb");
+    }
+
+    @autoreleasepool {
+        NSString *nsPath = [NSString stringWithUTF8String:path];
+        NSString *m4aRel = [[nsPath stringByDeletingPathExtension] stringByAppendingPathExtension:@"m4a"];
+        NSFileManager *fm = [NSFileManager defaultManager];
+
+        NSString *foundM4a = nil;
+        if ([fm fileExistsAtPath:m4aRel]) {
+            foundM4a = m4aRel;
+        } else {
+            const char *bundleDir = TH06_GetBundleDataDir();
+            if (bundleDir) {
+                NSString *candidate = [[NSString stringWithUTF8String:bundleDir] stringByAppendingPathComponent:m4aRel];
+                if ([fm fileExistsAtPath:candidate]) {
+                    foundM4a = candidate;
+                }
+            }
+        }
+        if (!foundM4a) {
+            return nullptr;
+        }
+
+        NSURL *url = [NSURL fileURLWithPath:foundM4a];
+        ExtAudioFileRef extFile = nullptr;
+        if (ExtAudioFileOpenURL((__bridge CFURLRef)url, &extFile) != noErr || !extFile) {
+            return nullptr;
+        }
+
+        AudioStreamBasicDescription clientFmt = {};
+        clientFmt.mSampleRate = 44100.0;
+        clientFmt.mFormatID = kAudioFormatLinearPCM;
+        clientFmt.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+        clientFmt.mBitsPerChannel = 16;
+        clientFmt.mChannelsPerFrame = 2;
+        clientFmt.mBytesPerFrame = 4;
+        clientFmt.mFramesPerPacket = 1;
+        clientFmt.mBytesPerPacket = 4;
+
+        if (ExtAudioFileSetProperty(extFile, kExtAudioFileProperty_ClientDataFormat, sizeof(clientFmt), &clientFmt) != noErr) {
+            ExtAudioFileDispose(extFile);
+            return nullptr;
+        }
+
+        SInt64 approxFrames = 0;
+        UInt32 propSize = sizeof(approxFrames);
+        ExtAudioFileGetProperty(extFile, kExtAudioFileProperty_FileLengthFrames, &propSize, &approxFrames);
+        size_t capFrames = (approxFrames > 0) ? (size_t)approxFrames + 8192 : (44100 * 60 * 3);
+        size_t capBytes = 44 + capFrames * 4 + 8192;
+
+        uint8_t *buf = (uint8_t *)malloc(capBytes);
+        if (!buf) {
+            ExtAudioFileDispose(extFile);
+            return nullptr;
+        }
+
+        size_t pcmBytes = 0;
+        const UInt32 chunkFrames = 32768;
+        while (true) {
+            if (44 + pcmBytes + chunkFrames * 4 + 4096 * 4 + 16 > capBytes) {
+                capBytes = capBytes * 3 / 2 + chunkFrames * 4 + 65536;
+                uint8_t *nb = (uint8_t *)realloc(buf, capBytes);
+                if (!nb) {
+                    free(buf);
+                    ExtAudioFileDispose(extFile);
+                    return nullptr;
+                }
+                buf = nb;
+            }
+            UInt32 framesToRead = chunkFrames;
+            AudioBufferList abl;
+            abl.mNumberBuffers = 1;
+            abl.mBuffers[0].mNumberChannels = 2;
+            abl.mBuffers[0].mDataByteSize = framesToRead * 4;
+            abl.mBuffers[0].mData = buf + 44 + pcmBytes;
+
+            OSStatus err = ExtAudioFileRead(extFile, &framesToRead, &abl);
+            if (err != noErr || framesToRead == 0) {
+                break;
+            }
+            pcmBytes += (size_t)framesToRead * 4;
+        }
+        ExtAudioFileDispose(extFile);
+
+        if (pcmBytes == 0) {
+            free(buf);
+            return nullptr;
+        }
+
+        // Pad 2048 silent frames so ZUN .pos loopEnd never exceeds total samples due to codec framing
+        const size_t padBytes = 2048 * 4;
+        memset(buf + 44 + pcmBytes, 0, padBytes + 8);
+        uint32_t wavDataSize = (uint32_t)(pcmBytes + padBytes);
+        uint32_t riffSize = wavDataSize + 44; // Satisfies SoundPlayer.cpp: wavDataSize <= riffSize - 44
+        int totalBufSize = (int)(52 + wavDataSize); // Satisfies SoundPlayer.cpp: riffSize <= SDL_RWsize - 8
+
+        memcpy(buf + 0, "RIFF", 4);
+        WriteLE32(buf + 4, riffSize);
+        memcpy(buf + 8, "WAVE", 4);
+        memcpy(buf + 12, "fmt ", 4);
+        WriteLE32(buf + 16, 16);
+        WriteLE16(buf + 20, 1);     // PCM
+        WriteLE16(buf + 22, 2);     // Stereo
+        WriteLE32(buf + 24, 44100); // Sample rate
+        WriteLE32(buf + 28, 44100 * 4);
+        WriteLE16(buf + 32, 4);     // Block align
+        WriteLE16(buf + 34, 16);    // Bits per sample
+        memcpy(buf + 36, "data", 4);
+        WriteLE32(buf + 40, wavDataSize);
+
+        SDL_RWops *rw = SDL_RWFromMem(buf, totalBufSize);
+        if (!rw) {
+            free(buf);
+            return nullptr;
+        }
+        rw->close = TH06_FreeMemRWClose;
+        return rw;
+    }
 }

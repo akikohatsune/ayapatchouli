@@ -579,13 +579,44 @@ def patch_i18n_and_sound(staged: Path) -> None:
     sp = staged / "src" / "SoundPlayer.cpp"
     replace_exact(
         sp,
+        '#include "utils.hpp"',
+        """#include "utils.hpp"
+#ifdef __IPHONEOS__
+#include "ios_bridge.hpp"
+#endif""",
+        "SoundPlayer.cpp include ios_bridge",
+    )
+    replace_exact(
+        sp,
         '    fileStream = SDL_RWFromFile(path, "r");',
         """#ifdef __IPHONEOS__
-    fileStream = SDL_RWFromFile(FileSystem::ResolveBundledOrDocPath(path), "rb");
+    fileStream = TH06_OpenBGMStream(FileSystem::ResolveBundledOrDocPath(path));
 #else
     fileStream = SDL_RWFromFile(path, "r");
 #endif""",
-        "SoundPlayer.cpp resolve BGM path from bundle",
+        "SoundPlayer.cpp open BGM stream (.wav or hardware-decoded .m4a)",
+    )
+
+    sup = staged / "src" / "Supervisor.cpp"
+    replace_exact(
+        sup,
+        '        wavFile = FileSystem::FopenUTF8("bgm/th06_01.wav", "rb");',
+        """        wavFile = FileSystem::FopenUTF8("bgm/th06_01.wav", "rb");
+#ifdef __IPHONEOS__
+        if (wavFile == NULL)
+            wavFile = FileSystem::FopenUTF8("bgm/th06_01.m4a", "rb");
+#endif""",
+        "Supervisor.cpp detect bundled .m4a BGM (1)",
+    )
+    replace_exact(
+        sup,
+        '            wavFile2 = FileSystem::FopenUTF8("bgm/th06_01.wav", "rb");',
+        """            wavFile2 = FileSystem::FopenUTF8("bgm/th06_01.wav", "rb");
+#ifdef __IPHONEOS__
+            if (wavFile2 == NULL)
+                wavFile2 = FileSystem::FopenUTF8("bgm/th06_01.m4a", "rb");
+#endif""",
+        "Supervisor.cpp detect bundled .m4a BGM (2)",
     )
 
 

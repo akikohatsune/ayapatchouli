@@ -373,7 +373,7 @@ EOF
 chmod 0755 "$APP_BUNDLE/TH06"
 "$TC/ldid" -S"$ENTITLEMENTS" "$APP_BUNDLE/TH06"
 
-# 10b. Bundle game data (.DAT archives + bgm/*.wav) directly inside TH06.app/gamedata if available
+# 10b. Bundle game data (.DAT archives + 192kbps AAC .m4a BGM) directly inside TH06.app/gamedata if available
 GAME_DATA_DIR="${GAME_DATA_DIR:-/mnt/d/Touhou_6_Embodiment_of_Scarlet_Devil_Win_R_EN.JP}"
 if [ -d "$GAME_DATA_DIR" ]; then
   echo "=== Bundling Touhou 6 game data from $GAME_DATA_DIR ==="
@@ -381,8 +381,35 @@ if [ -d "$GAME_DATA_DIR" ]; then
   cp -f "$GAME_DATA_DIR"/*.DAT "$APP_BUNDLE/gamedata/" 2>/dev/null || true
   cp -f "$GAME_DATA_DIR"/*.dat "$APP_BUNDLE/gamedata/" 2>/dev/null || true
   rm -f "$APP_BUNDLE/gamedata/score.dat"
+
   if [ -d "$GAME_DATA_DIR/bgm" ]; then
-    cp -f "$GAME_DATA_DIR/bgm"/*.wav "$APP_BUNDLE/gamedata/bgm/" 2>/dev/null || true
+    FFMPEG_BIN="$(command -v ffmpeg || true)"
+    if [ -z "$FFMPEG_BIN" ]; then
+      if [ ! -x "$CACHE_DIR/ffmpeg/bin/ffmpeg" ]; then
+        echo "=== Downloading static FFmpeg for AAC BGM encoding ==="
+        mkdir -p "$CACHE_DIR/ffmpeg"
+        curl -fsSL -L "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" \
+          | tar -xJ --strip-components=1 -C "$CACHE_DIR/ffmpeg"
+      fi
+      FFMPEG_BIN="$CACHE_DIR/ffmpeg/bin/ffmpeg"
+    fi
+
+    BGM_CACHE="$CACHE_DIR/bgm-m4a"
+    mkdir -p "$BGM_CACHE"
+    BGM_PIDS=()
+    for wav in "$GAME_DATA_DIR/bgm"/*.wav; do
+      [ -f "$wav" ] || continue
+      base="$(basename "${wav%.*}")"
+      m4a="$BGM_CACHE/${base}.m4a"
+      if [ ! -f "$m4a" ]; then
+        "$FFMPEG_BIN" -nostdin -y -loglevel error -i "$wav" -c:a aac -b:a 192k -ar 44100 -ac 2 -movflags +faststart "$m4a" &
+        BGM_PIDS+=($!)
+      fi
+    done
+    for pid in "${BGM_PIDS[@]}"; do
+      wait "$pid"
+    done
+    cp -f "$BGM_CACHE"/*.m4a "$APP_BUNDLE/gamedata/bgm/"
   fi
   du -sh "$APP_BUNDLE/gamedata"
 fi

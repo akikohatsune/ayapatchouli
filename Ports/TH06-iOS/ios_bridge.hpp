@@ -28,6 +28,9 @@ int TH06_GetTopSafeInsetPixels(void);
 // Returns path to bundled read-only gamedata directory inside TH06.app (or NULL).
 const char *TH06_GetBundleDataDir(void);
 
+// Opens a BGM track (.wav on disk, or hardware-decoded .m4a wrapped as RIFF WAV SDL_RWops).
+SDL_RWops *TH06_OpenBGMStream(const char *path);
+
 #ifdef __cplusplus
 }
 #endif
