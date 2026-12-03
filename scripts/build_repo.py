@@ -57,6 +57,16 @@ def build_packages(repo_dir: Path, base_url: str) -> bytes:
                 pkg_id = line.split(":", 1)[1].strip()
                 break
 
+        # Strip empty control fields (e.g. "Replaces:" with no value)
+        cleaned_lines = []
+        for line in control.splitlines():
+            if ":" in line and not line.startswith((" ", "\t")):
+                _, val = line.split(":", 1)
+                if val.strip() == "":
+                    continue
+            cleaned_lines.append(line)
+        control = "\n".join(cleaned_lines)
+
         if pkg_id == "io.github.moeary.iwaratool":
             lines = []
             replaced = False
@@ -81,15 +91,33 @@ def build_packages(repo_dir: Path, base_url: str) -> bytes:
         if base_url and pkg_id:
             native_depiction = repo_dir / "depictions" / "native" / f"{pkg_id}.json"
             web_depiction = repo_dir / "depictions" / "web" / f"{pkg_id}.html"
+            pkg_icon = None
+            if pkg_id == "com.cokepokes.appstoreplusplus" and (
+                repo_dir / "depictions" / "assets" / "appstoreplus" / "icon.png"
+            ).exists():
+                pkg_icon = f"{base_url}/depictions/assets/appstoreplus/icon.png"
+
+            if web_depiction.exists():
+                control = "\n".join(
+                    line
+                    for line in control.splitlines()
+                    if not line.lower().startswith("depiction:")
+                )
+                extra_lines.append(
+                    f"Depiction: {base_url}/depictions/web/{pkg_id}.html"
+                )
             if native_depiction.exists() and "SileoDepiction:" not in control:
                 extra_lines.append(
                     f"SileoDepiction: {base_url}/depictions/native/{pkg_id}.json"
                 )
-            if web_depiction.exists() and "Depiction:" not in control:
-                extra_lines.append(
-                    f"Depiction: {base_url}/depictions/web/{pkg_id}.html"
+            if pkg_icon:
+                control = "\n".join(
+                    line
+                    for line in control.splitlines()
+                    if not line.lower().startswith("icon:")
                 )
-            if (repo_dir / "CydiaIcon.png").exists() and "Icon:" not in control:
+                extra_lines.append(f"Icon: {pkg_icon}")
+            elif (repo_dir / "CydiaIcon.png").exists() and "Icon:" not in control:
                 extra_lines.append(f"Icon: {base_url}/CydiaIcon.png")
 
         entries.append(control + "\n" + "\n".join(extra_lines))

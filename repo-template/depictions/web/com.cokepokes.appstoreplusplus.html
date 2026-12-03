@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AppStore++</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: #0b0d10;
+      color: #f3f5f8;
+      line-height: 1.55;
+    }
+    .box {
+      background: #151921;
+      border: 1px solid #252c38;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .header img {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      border: 1px solid #252c38;
+      flex-shrink: 0;
+    }
+    h2 { margin: 0 0 4px; font-size: 19px; }
+    h3 { margin: 0 0 8px; font-size: 15px; }
+    .meta { color: #98a2b3; font-size: 13px; margin: 0; }
+    ul { margin: 8px 0 0; padding-left: 20px; color: #d0d5dd; }
+    li { margin-bottom: 6px; }
+    .shot {
+      display: block;
+      width: 100%;
+      max-width: 240px;
+      border-radius: 12px;
+      border: 1px solid #252c38;
+      margin: 0 auto;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="header">
+      <img src="{{BASE_URL}}/depictions/assets/appstoreplus/icon.png" alt="AppStore++" />
+      <div>
+        <h2>AppStore++</h2>
+        <p class="meta">v0.10.1-5 • by CokePokes • iOS 11 – 15</p>
+      </div>
+    </div>
+    <p>Allows you to downgrade/upgrade apps in the AppStore, block updates, bypass 200MB download limit, disable search ads &amp; disable app thinning.</p>
+    <ul>
+      <li><strong>Rootful Mirror (<code>iphoneos-arm</code>)</strong>: Bản gốc từ <code>cokepokes.github.io</code>.</li>
+      <li><strong>Rootless Repack (<code>iphoneos-arm64</code>)</strong>: Đóng gói lại sang <code>/var/jb</code> cho Dopamine Rootless.</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h3>Ảnh chụp màn hình</h3>
+    <img class="shot" src="{{BASE_URL}}/depictions/assets/appstoreplus/screenshot1.jpeg" alt="AppStore++ Screenshot" />
+  </div>
+
+  <div class="box">
+    <h3>Thay đổi trong 0.10.1-5</h3>
+    <ul>
+      <li>Updated API access.</li>
+      <li>Fixed arm64e devices on iOS 13 and lower.</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <a href="https://twitter.com/CokePokes">Find CokePokes on Twitter / X →</a>
+  </div>
+</body>
+</html>

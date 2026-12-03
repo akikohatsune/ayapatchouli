@@ -1,0 +1,96 @@
+{
+  "minVersion": "0.1",
+  "headerImage": "{{BASE_URL}}/banners/featured.jpg",
+  "tintColor": "#0a84ff",
+  "class": "DepictionTabView",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Chi tiết",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "AppStore++",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Cho phép hạ cấp / nâng cấp ứng dụng trực tiếp trên App Store, chặn cập nhật (Block Updates), bỏ qua giới hạn tải 200MB qua dữ liệu di động, tắt quảng cáo tìm kiếm và tắt app thinning.\n\n- **Mirror Rootful (`iphoneos-arm`)**: Bản gốc nguyên bản từ repo CokePokes.\n- **Repack Rootless (`iphoneos-arm64`)**: Đã đóng gói lại sang `/var/jb` và patch dylib cho Dopamine Rootless."
+        },
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 10,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "accessibilityText": "AppStore++ Screenshot",
+              "url": "{{BASE_URL}}/depictions/assets/appstoreplus/screenshot1.jpeg"
+            }
+          ]
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Phiên bản",
+          "text": "0.10.1-5"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Tác giả",
+          "text": "CokePokes"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Hỗ trợ",
+          "text": "iOS 11 – 15 (Rootful Mirror & Rootless Repack)"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "CokePokes trên Twitter / X",
+          "action": "https://twitter.com/CokePokes"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Thay đổi",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "0.10.1-5",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Cập nhật quyền truy cập API.\n- Sửa lỗi cho thiết bị arm64e trên iOS 13 trở xuống.\n- Đóng gói thêm bản Rootless (`iphoneos-arm64`) song song với bản Mirror Rootful (`iphoneos-arm`)."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "0.10.0-1",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Cập nhật quyền truy cập API."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "0.9.18",
+          "useBoldColor": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Không còn phụ thuộc mã vùng (country code) khi tra cứu ứng dụng.\n- Sửa lỗi crash khi dùng ngoài khu vực US."
+        }
+      ]
+    }
+  ]
+}
