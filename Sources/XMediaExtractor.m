@@ -245,6 +245,102 @@ static id _Nullable XMMFindEntityDeep(id _Nullable root,
 
 @implementation XMediaExtractor
 
+static NSCache<NSString *, XMediaItem *> *XMMVideoVariantCache(void) {
+    static NSCache<NSString *, XMediaItem *> *cache = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        cache = [[NSCache alloc] init];
+        cache.countLimit = 200;
+    });
+    return cache;
+}
+
+static NSString * _Nullable XMMExtractTwimgMediaID(NSString * _Nullable urlStr) {
+    if (urlStr.length < 16) return nil;
+    static NSRegularExpression *regex = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        regex = [NSRegularExpression regularExpressionWithPattern:@"/(?:ext_tw_video|amplify_video|tweet_video|ext_tw_video_thumb|amplify_video_thumb)/(\\d{10,22})"
+                                                          options:0
+                                                            error:nil];
+    });
+    NSTextCheckingResult *match = [regex firstMatchInString:urlStr options:0 range:NSMakeRange(0, urlStr.length)];
+    if (match && match.numberOfRanges >= 2) {
+        return [urlStr substringWithRange:[match rangeAtIndex:1]];
+    }
+    return nil;
+}
+
+static void XMMIngestJSONRecursive(id _Nullable obj, NSInteger depth, NSInteger *budget) {
+    if (!obj || depth > 14 || *budget <= 0) return;
+    (*budget)--;
+
+    if ([obj isKindOfClass:[NSDictionary class]]) {
+        NSDictionary *dict = (NSDictionary *)obj;
+        id videoInfo = dict[@"video_info"];
+        if ([videoInfo isKindOfClass:[NSDictionary class]]) {
+            id variantsObj = ((NSDictionary *)videoInfo)[@"variants"];
+            if ([variantsObj isKindOfClass:[NSArray class]] && [(NSArray *)variantsObj count] > 0) {
+                NSMutableArray<XMediaVariant *> *mp4s = [NSMutableArray array];
+                NSString *mediaId = nil;
+                BOOL isGIF = NO;
+                for (id raw in (NSArray *)variantsObj) {
+                    if (![raw isKindOfClass:[NSDictionary class]]) continue;
+                    NSDictionary *vDict = (NSDictionary *)raw;
+                    NSString *u = [vDict[@"url"] isKindOfClass:[NSString class]] ? vDict[@"url"] : nil;
+                    NSString *ct = [vDict[@"content_type"] isKindOfClass:[NSString class]] ? vDict[@"content_type"] : nil;
+                    NSNumber *br = [vDict[@"bitrate"] isKindOfClass:[NSNumber class]] ? vDict[@"bitrate"] : nil;
+                    if (u.length == 0) continue;
+                    if (!mediaId) mediaId = XMMExtractTwimgMediaID(u);
+                    if ([u containsString:@"tweet_video"]) isGIF = YES;
+                    if ([ct.lowercaseString containsString:@"mp4"] || [u.lowercaseString containsString:@".mp4"]) {
+                        XMediaVariant *v = [[XMediaVariant alloc] init];
+                        v.urlString = u;
+                        v.contentType = ct ?: @"video/mp4";
+                        v.bitrate = br ? br.integerValue : 0;
+                        [mp4s addObject:v];
+                    }
+                }
+                if (mediaId.length > 0 && mp4s.count > 0) {
+                    [mp4s sortUsingComparator:^NSComparisonResult(XMediaVariant *a, XMediaVariant *b) {
+                        if (a.bitrate > b.bitrate) return NSOrderedAscending;
+                        if (a.bitrate < b.bitrate) return NSOrderedDescending;
+                        return NSOrderedSame;
+                    }];
+                    XMediaItem *item = [[XMediaItem alloc] init];
+                    item.type = isGIF ? XMediaTypeGIF : XMediaTypeVideo;
+                    item.variants = [mp4s copy];
+                    item.bestURLString = mp4s.firstObject.urlString;
+                    [XMMVideoVariantCache() setObject:item forKey:mediaId];
+                }
+            }
+        }
+        for (id key in dict) {
+            if (*budget <= 0) break;
+            id val = dict[key];
+            if ([val isKindOfClass:[NSDictionary class]] || [val isKindOfClass:[NSArray class]]) {
+                XMMIngestJSONRecursive(val, depth + 1, budget);
+            }
+        }
+    } else if ([obj isKindOfClass:[NSArray class]]) {
+        NSArray *arr = (NSArray *)obj;
+        NSUInteger limit = MIN(arr.count, (NSUInteger)80);
+        for (NSUInteger i = 0; i < limit; i++) {
+            if (*budget <= 0) break;
+            id elem = arr[i];
+            if ([elem isKindOfClass:[NSDictionary class]] || [elem isKindOfClass:[NSArray class]]) {
+                XMMIngestJSONRecursive(elem, depth + 1, budget);
+            }
+        }
+    }
+}
+
++ (void)ingestJSONObject:(id)jsonObject {
+    if (!jsonObject) return;
+    NSInteger budget = 2500;
+    XMMIngestJSONRecursive(jsonObject, 0, &budget);
+}
+
 + (NSString *)originalQualityImageURLString:(NSString *)urlString {
     if (urlString.length == 0) return urlString;
 
@@ -492,6 +588,7 @@ static id _Nullable XMMFindEntityDeep(id _Nullable root,
     if (!rootView) return nil;
 
     NSString *foundVideoURL = nil;
+    XMediaItem *cachedVideoItem = nil;
     UIImage *bestImage = nil;
     CGFloat bestImageArea = 0;
 
@@ -502,24 +599,32 @@ static id _Nullable XMMFindEntityDeep(id _Nullable root,
 
         if (view.hidden || view.alpha < 0.01) continue;
 
-        if (!foundVideoURL && [view.layer isKindOfClass:[AVPlayerLayer class]]) {
+        if (!cachedVideoItem && !foundVideoURL && [view.layer isKindOfClass:[AVPlayerLayer class]]) {
             AVPlayer *player = ((AVPlayerLayer *)view.layer).player;
             AVAsset *asset = player.currentItem.asset;
             if ([asset isKindOfClass:[AVURLAsset class]]) {
                 NSString *urlStr = ((AVURLAsset *)asset).URL.absoluteString;
-                if ([urlStr.lowercaseString containsString:@".mp4"]) {
+                NSString *mediaId = XMMExtractTwimgMediaID(urlStr);
+                if (mediaId.length > 0) {
+                    cachedVideoItem = [XMMVideoVariantCache() objectForKey:mediaId];
+                }
+                if (!cachedVideoItem && [urlStr.lowercaseString containsString:@".mp4"]) {
                     foundVideoURL = urlStr;
                 }
             }
         }
 
-        if (!foundVideoURL && [view respondsToSelector:@selector(player)]) {
+        if (!cachedVideoItem && !foundVideoURL && [view respondsToSelector:@selector(player)]) {
             id player = XMMValueForKey(view, @"player");
             if ([player isKindOfClass:[AVPlayer class]]) {
                 AVAsset *asset = ((AVPlayer *)player).currentItem.asset;
                 if ([asset isKindOfClass:[AVURLAsset class]]) {
                     NSString *urlStr = ((AVURLAsset *)asset).URL.absoluteString;
-                    if ([urlStr.lowercaseString containsString:@".mp4"]) {
+                    NSString *mediaId = XMMExtractTwimgMediaID(urlStr);
+                    if (mediaId.length > 0) {
+                        cachedVideoItem = [XMMVideoVariantCache() objectForKey:mediaId];
+                    }
+                    if (!cachedVideoItem && [urlStr.lowercaseString containsString:@".mp4"]) {
                         foundVideoURL = urlStr;
                     }
                 }
@@ -548,6 +653,10 @@ static id _Nullable XMMFindEntityDeep(id _Nullable root,
         if (view.subviews.count > 0) {
             [queue addObjectsFromArray:view.subviews];
         }
+    }
+
+    if (cachedVideoItem) {
+        return cachedVideoItem;
     }
 
     if (foundVideoURL.length > 0) {

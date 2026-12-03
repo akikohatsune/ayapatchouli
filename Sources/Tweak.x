@@ -15,11 +15,19 @@ static BOOL XMMIsMediaViewerController(UIViewController *vc) {
     NSString *clsName = NSStringFromClass([vc class]);
     NSString *lower = clsName.lowercaseString;
 
-    // Exclude internal helper/chrome/transition/cell controllers
+    // Exclude internal helper/chrome/transition/sheet/header/container controllers
     if ([lower containsString:@"chrome"] ||
         [lower containsString:@"overlay"] ||
         [lower containsString:@"transition"] ||
         [lower containsString:@"actionsheet"] ||
+        [lower containsString:@"repliessheet"] ||
+        [lower containsString:@"sheet"] ||
+        [lower containsString:@"tray"] ||
+        [lower containsString:@"header"] ||
+        [lower containsString:@"taggeduser"] ||
+        [lower containsString:@"website"] ||
+        [lower containsString:@"appstore"] ||
+        [lower containsString:@"survey"] ||
         [lower containsString:@"popover"] ||
         [lower containsString:@"preview"] ||
         [lower containsString:@"picker"] ||
@@ -27,13 +35,19 @@ static BOOL XMMIsMediaViewerController(UIViewController *vc) {
         return NO;
     }
 
-    // Match X's full-screen photo/GIF/video viewers across v9.x & v10.x (ObjC & Swift)
-    if ([lower containsString:@"slideshow"] ||
+    // Match X's full-screen photo/GIF/video viewers (Frida-verified on X v12.46.1 + legacy)
+    if ([clsName isEqualToString:@"T1ImmersiveFullScreenViewController"] ||
+        [clsName isEqualToString:@"T1ImmersiveViewController"] ||
+        [lower containsString:@"attachmentviewerviewcontroller"] ||
+        [lower containsString:@"slideshow"] ||
         [lower containsString:@"immersive"] ||
         [lower containsString:@"mediaviewer"] ||
+        [lower containsString:@"mediabrowser"] ||
         [lower containsString:@"imageviewer"] ||
         [lower containsString:@"photoviewer"] ||
+        [lower containsString:@"photobrowser"] ||
         [lower containsString:@"videoviewer"] ||
+        [lower containsString:@"videobrowser"] ||
         [lower containsString:@"fullscreenmedia"] ||
         [lower containsString:@"mediagallery"]) {
         return YES;
@@ -81,6 +95,13 @@ static BOOL XMMHasTopRightControlInView(UIView *rootView) {
 
 %property (nonatomic, strong) UIButton *xmm_moreButton;
 %property (nonatomic, strong) NSLayoutConstraint *xmm_trailingConstraint;
+
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    if (XMMIsMediaViewerController(self)) {
+        [self xmm_setupMoreButtonIfNeeded];
+    }
+}
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
@@ -331,6 +352,35 @@ static BOOL XMMHasTopRightControlInView(UIView *rootView) {
 - (void)setControlsHidden:(BOOL)hidden animated:(BOOL)animated {
     %orig;
     [self xmm_setMoreButtonHidden:hidden animated:animated];
+}
+
+%end
+
+// Cache video MP4 variants from GraphQL/API JSON on a background queue
+// so HLS (.m3u8) Immersive Video players still offer full MP4 resolution downloads.
+static dispatch_queue_t XMMJSONIngestQueue(void) {
+    static dispatch_queue_t q = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        q = dispatch_queue_create("com.ayapatchouli.xmediamenu.json", DISPATCH_QUEUE_SERIAL);
+    });
+    return q;
+}
+
+%hook NSJSONSerialization
+
++ (id)JSONObjectWithData:(NSData *)data options:(NSJSONReadingOptions)opt error:(NSError **)error {
+    id result = %orig;
+    if (result && data.length >= 256 &&
+        ([result isKindOfClass:[NSDictionary class]] || [result isKindOfClass:[NSArray class]])) {
+        dispatch_async(XMMJSONIngestQueue(), ^{
+            @try {
+                [XMediaExtractor ingestJSONObject:result];
+            } @catch (__unused NSException *e) {
+            }
+        });
+    }
+    return result;
 }
 
 %end

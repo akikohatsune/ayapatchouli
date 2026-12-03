@@ -143,6 +143,18 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
 didFinishDownloadingToURL:(NSURL *)location {
     if (downloadTask != self.activeTask) return;
 
+    if ([downloadTask.response isKindOfClass:[NSHTTPURLResponse class]]) {
+        NSInteger statusCode = ((NSHTTPURLResponse *)downloadTask.response).statusCode;
+        if (statusCode < 200 || statusCode >= 300) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.activeTask = nil;
+                [self xmm_hapticSuccess:NO];
+                [self showToast:[NSString stringWithFormat:@"Lỗi máy chủ (HTTP %ld)", (long)statusCode] isError:YES];
+            });
+            return;
+        }
+    }
+
     BOOL isVideo = self.activeTaskIsVideo;
     BOOL isGIF = self.activeTaskIsGIF;
 

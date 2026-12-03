@@ -32,6 +32,9 @@ typedef NS_ENUM(NSInteger, XMediaType) {
 /// Upgrades a Twitter pbs.twimg.com image URL to request original quality (name=orig).
 + (NSString *)originalQualityImageURLString:(NSString *)urlString;
 
+/// Caches video/GIF MP4 variants from X GraphQL/API JSON for HLS (.m3u8) playback fallback.
++ (void)ingestJSONObject:(id)jsonObject;
+
 @end
 
 NS_ASSUME_NONNULL_END

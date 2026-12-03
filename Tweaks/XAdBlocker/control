@@ -1,6 +1,6 @@
 Package: com.ayapatchouli.xadblocker
 Name: XAdBlocker
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm
 Description: Chặn quảng cáo cho X (Twitter) trên iOS 15+: ẩn bài tài trợ (Promoted Tweets), quảng cáo trong bình luận, xu hướng tài trợ và quảng cáo trước video.
 Maintainer: AyaPatchouli
