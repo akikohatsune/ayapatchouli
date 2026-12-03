@@ -146,33 +146,115 @@ def rewrite_dylib_path(dep: str) -> str | None:
     return None
 
 
+CPU_TYPE_ARM64 = 0x0100000C
+
+
+def extract_64bit_slices(buf: bytes) -> list[tuple[int, int, int, bytes]]:
+    """
+    Returns list of (cputype, cpusubtype, align, slice_bytes) for 64-bit slices.
+    If the binary is already thin 64-bit, returns a single entry with cputype=0.
+    """
+    magic_be = struct.unpack_from(">I", buf, 0)[0]
+    if magic_be == 0xCAFEBABE:
+        nfat = struct.unpack_from(">I", buf, 4)[0]
+        slices: list[tuple[int, int, int, bytes]] = []
+        for i in range(nfat):
+            cputype, cpusubtype, offset, size, align = struct.unpack_from(
+                ">IIIII", buf, 8 + i * 20
+            )
+            if cputype == CPU_TYPE_ARM64:
+                slices.append((cputype, cpusubtype, align, buf[offset : offset + size]))
+        return slices
+
+    magic_le = struct.unpack_from("<I", buf, 0)[0]
+    if magic_le == 0xFEEDFACF:
+        return [(0, 0, 14, buf)]
+    return []
+
+
+def build_fat_macho(slices: list[tuple[int, int, int, bytes]]) -> bytes:
+    """Reassembles thin Mach-O slices into a standard big-endian FAT Mach-O binary."""
+    if len(slices) == 1:
+        return slices[0][3]
+
+    header_size = 8 + 20 * len(slices)
+    fat_arches: list[bytes] = []
+    body = bytearray()
+    current_offset = header_size
+
+    for cputype, cpusubtype, align, data in slices:
+        page = 1 << max(align, 12)
+        pad = (page - (current_offset % page)) % page
+        if pad:
+            body.extend(b"\x00" * pad)
+            current_offset += pad
+        fat_arches.append(
+            struct.pack(">IIIII", cputype, cpusubtype, current_offset, len(data), align)
+        )
+        body.extend(data)
+        current_offset += len(data)
+
+    return struct.pack(">II", 0xCAFEBABE, len(slices)) + b"".join(fat_arches) + bytes(body)
+
+
+def patch_thin_slice(
+    slice_bytes: bytes, label: str, install_name_tool: str
+) -> tuple[bytes, bool]:
+    """Patches a single thin 64-bit Mach-O slice using install_name_tool."""
+    with tempfile.NamedTemporaryFile(delete=False) as tf:
+        tf.write(slice_bytes)
+        tmp_path = Path(tf.name)
+    try:
+        id_dylibs, load_dylibs, rpaths = parse_macho_commands(tmp_path)
+        args: list[str] = []
+
+        for dylib_id in sorted(id_dylibs):
+            new_id = rewrite_dylib_path(dylib_id)
+            if new_id:
+                args.extend(["-id", new_id])
+
+        needs_rpath = False
+        for dep in sorted(load_dylibs):
+            new_dep = rewrite_dylib_path(dep)
+            if new_dep:
+                args.extend(["-change", dep, new_dep])
+                if new_dep.startswith("@rpath/"):
+                    needs_rpath = True
+
+        if needs_rpath:
+            for rp in ("/var/jb/Library/Frameworks", "/var/jb/usr/lib"):
+                if rp not in rpaths:
+                    args.extend(["-add_rpath", rp])
+
+        if not args:
+            return slice_bytes, False
+
+        print(f"Patching Mach-O slice: {label} ({' '.join(args)})")
+        subprocess.check_call([install_name_tool, *args, str(tmp_path)])
+        return tmp_path.read_bytes(), True
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def patch_macho(path: Path, install_name_tool: str, ldid: str) -> None:
-    id_dylibs, load_dylibs, rpaths = parse_macho_commands(path)
-    args: list[str] = []
-
-    for dylib_id in sorted(id_dylibs):
-        new_id = rewrite_dylib_path(dylib_id)
-        if new_id:
-            args.extend(["-id", new_id])
-
-    needs_rpath = False
-    for dep in sorted(load_dylibs):
-        new_dep = rewrite_dylib_path(dep)
-        if new_dep:
-            args.extend(["-change", dep, new_dep])
-            if new_dep.startswith("@rpath/"):
-                needs_rpath = True
-
-    if needs_rpath:
-        for rp in ("/var/jb/Library/Frameworks", "/var/jb/usr/lib"):
-            if rp not in rpaths:
-                args.extend(["-add_rpath", rp])
-
-    if not args:
+    orig_buf = path.read_bytes()
+    slices = extract_64bit_slices(orig_buf)
+    if not slices:
         return
 
-    print(f"Patching Mach-O: {path.name} ({' '.join(args)})")
-    subprocess.check_call([install_name_tool, *args, str(path)])
+    patched_slices: list[tuple[int, int, int, bytes]] = []
+    any_modified = len(slices) > 0 and struct.unpack_from(">I", orig_buf, 0)[0] == 0xCAFEBABE
+    for idx, (cputype, cpusubtype, align, data) in enumerate(slices):
+        label = f"{path.name}[{idx}:sub={hex(cpusubtype)}]"
+        new_data, modified = patch_thin_slice(data, label, install_name_tool)
+        if modified:
+            any_modified = True
+        patched_slices.append((cputype, cpusubtype, align, new_data))
+
+    if not any_modified:
+        return
+
+    path.write_bytes(build_fat_macho(patched_slices))
     subprocess.check_call([ldid, "-S", str(path)])
 
 
