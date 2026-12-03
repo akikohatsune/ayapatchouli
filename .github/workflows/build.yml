@@ -77,19 +77,9 @@ jobs:
           if [ -n "$IWARA_URL" ]; then
             curl -fsSL -L -o "public/debs/$(basename "$IWARA_URL")" "$IWARA_URL"
           fi
-          # Mirror original rootful AppStore++ .deb and repack a rootless (iphoneos-arm64) build
-          APPSTOREPLUS_DEB="public/debs/com.cokepokes.appstoreplusplus_0.10.1-5_iphoneos-arm.deb"
-          curl -fsSL -L -o "$APPSTOREPLUS_DEB" \
+          # Mirror original rootful AppStore++ .deb from cokepokes.github.io
+          curl -fsSL -L -o "public/debs/com.cokepokes.appstoreplusplus_0.10.1-5_iphoneos-arm.deb" \
             "https://cokepokes.github.io/deb/com.cokepokes.appstoreplusplus_0.10.1-5_iphoneos-arm.deb"
-          if ! command -v llvm-install-name-tool >/dev/null 2>&1 \
-            && ! command -v install_name_tool >/dev/null 2>&1 \
-            && [ ! -x "$THEOS/toolchain/linux/iphone/bin/install_name_tool" ] \
-            && [ ! -x "$THEOS/toolchain/linux/iphone/bin/llvm-install-name-tool" ]; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq llvm
-          fi
-          python3 scripts/repack_rootless.py \
-            "$APPSTOREPLUS_DEB" \
-            "public/debs/com.cokepokes.appstoreplusplus_0.10.1-5_iphoneos-arm64.deb"
           python3 scripts/build_repo.py public "$PAGES_URL"
           touch public/.nojekyll
 
