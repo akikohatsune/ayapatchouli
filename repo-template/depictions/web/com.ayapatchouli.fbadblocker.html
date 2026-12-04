@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FBAdBlocker</title>
+  <link rel="icon" type="image/png" href="../../CydiaIcon.png" />
+  <style>
+    :root {
+      --bg: #f7f3ff;
+      --sheet: #ffffff;
+      --bar: #f3ecff;
+      --border: #dfd3f5;
+      --text: #1b122b;
+      --muted: #6e5d8c;
+      --purple: #9333ea;
+      --purple-deep: #7e22ce;
+      --purple-soft: #d8b4fe;
+    }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body {
+      margin: 0;
+      padding: 18px 14px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 16px;
+    }
+    .sheet {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--sheet);
+      border: 1px solid var(--border);
+      padding: 18px 18px 22px;
+    }
+    fieldset {
+      border: 1px solid var(--border);
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: #ffffff;
+    }
+    legend {
+      font-size: 16.5pt;
+      line-height: 1.25;
+      text-align: left;
+      padding: 2px 6px;
+    }
+    legend::first-letter { color: var(--purple); font-weight: 700; }
+    .meta { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    hr {
+      overflow: visible;
+      border: none;
+      border-top: medium double var(--purple-soft);
+      text-align: center;
+      margin: 16px 0;
+    }
+    hr::after {
+      content: "✦ ✦ ✦";
+      display: inline-block;
+      position: relative;
+      top: -12px;
+      background: #ffffff;
+      padding: 0 8px;
+      color: var(--purple);
+    }
+    .permalink {
+      background: var(--bar);
+      border: 1px solid var(--border);
+      margin-top: -19px;
+      padding: 5px 14px;
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: var(--purple-deep); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <fieldset>
+      <legend>FBAdBlocker</legend>
+      <p class="meta">Phiên bản 1.3.0 • iOS 15+ • Dopamine Rootless (iphoneos-arm64)</p>
+      <p>Tweak chặn quảng cáo cho <strong>Facebook</strong> trên iOS 15+:</p>
+      <hr />
+      <ul>
+        <li>Ẩn bài viết Được tài trợ (Sponsored) trên Bảng tin không để lại khoảng trống</li>
+        <li>Chặn quảng cáo trong video (Ad Break)</li>
+        <li>Lọc dữ liệu quảng cáo trực tiếp từ phản hồi GraphQL</li>
+      </ul>
+    </fieldset>
+    <div class="permalink">
+      <span>com.ayapatchouli.fbadblocker</span>
+      <span>•</span>
+      <a href="../../index.html">« Quay lại PatchouliDatabase</a>
+    </div>
+  </div>
+</body>
+</html>

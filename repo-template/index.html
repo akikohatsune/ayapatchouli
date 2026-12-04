@@ -3,238 +3,1457 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aya's PatchouliDatabase</title>
-  <meta name="description" content="I've been in the basement. For about 495 years." />
-  <meta name="theme-color" content="#e11d48" />
+  <title>PatchouliDatabase</title>
+  <meta name="description" content="Let's see... How to take out the black thing in front of me without having to do anything..." />
+  <meta name="theme-color" content="#9333ea" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Aya's PatchouliDatabase" />
-  <meta property="og:title" content="Aya's PatchouliDatabase" />
-  <meta property="og:description" content="I've been in the basement. For about 495 years." />
+  <meta property="og:site_name" content="PatchouliDatabase" />
+  <meta property="og:title" content="PatchouliDatabase" />
+  <meta property="og:description" content="Let's see... How to take out the black thing in front of me without having to do anything..." />
   <meta property="og:url" content="{{BASE_URL}}/" />
-  <meta property="og:image" content="{{BASE_URL}}/banners/featured.jpg" />
+  <meta property="og:image" content="{{BASE_URL}}/banners/bannerpatch.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Aya's PatchouliDatabase" />
-  <meta name="twitter:description" content="I've been in the basement. For about 495 years." />
-  <meta name="twitter:image" content="{{BASE_URL}}/banners/featured.jpg" />
+  <meta name="twitter:title" content="PatchouliDatabase" />
+  <meta name="twitter:description" content="Let's see... How to take out the black thing in front of me without having to do anything..." />
+  <meta name="twitter:image" content="{{BASE_URL}}/banners/bannerpatch.png" />
   <link rel="icon" type="image/png" href="CydiaIcon.png" />
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0b0d10;
-      --card: #151921;
-      --border: #252c38;
-      --text: #f3f5f8;
-      --muted: #98a2b3;
-      --sileo: #2cb1bc;
-      --zebra: #3b82f6;
+      --bg-page: #f7f3ff;
+      --bg-sheet: #ffffff;
+      --bg-bar: #f3ecff;
+      --border: #dfd3f5;
+      --text: #1b122b;
+      --muted: #6e5d8c;
+      --purple-vivid: #9333ea;
+      --purple-deep: #7e22ce;
+      --purple-soft: #d8b4fe;
+      --purple-pale: #faf6ff;
+      --purple-link: #8b5cf6;
+      --purple-selection: #e9d5ff;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    html,
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg-page);
       color: var(--text);
-      display: flex;
-      justify-content: center;
-      padding: 32px 16px;
-    }
-    .wrap {
-      width: 100%;
-      max-width: 520px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      margin-bottom: 16px;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .avatar {
-      width: 60px;
-      height: 60px;
-      border-radius: 14px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    h1 {
-      margin: 0 0 4px;
-      font-size: 22px;
-      letter-spacing: -0.3px;
-    }
-    .subtitle {
       margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.45;
+      padding: 0;
+      min-height: 100%;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-    .btn-row {
+
+    ::selection {
+      color: var(--text);
+      background-color: var(--purple-selection);
+    }
+
+    ::-moz-selection {
+      color: var(--text);
+      background-color: var(--purple-selection);
+    }
+
+    a:link,
+    a:active,
+    a:visited {
+      color: var(--text);
+      text-decoration: none;
+      word-break: break-word;
+    }
+
+    a:hover {
+      color: var(--purple-deep);
+      text-decoration: underline;
+    }
+
+    .main-container {
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      gap: 10px;
     }
-    .btn {
+
+    /* HEADER BANNER */
+    .header-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .header {
+      width: 100%;
+      max-width: 1100px;
+      max-height: 442px;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+      border: 1px solid var(--border);
+      border-top: 0;
+    }
+
+    /* MAIN TWO-COLUMN SHEET */
+    .cutie {
+      background-color: var(--bg-sheet);
+      border: 1px solid var(--border);
+      border-top: 0;
+      border-bottom: 0;
+      display: flex;
+      width: 100%;
+      max-width: 1100px;
+      flex: 1;
+      margin: 0 auto;
+    }
+
+    .sidebar {
+      width: 410px;
+      flex-shrink: 0;
+      padding-top: 25px;
+      padding-left: 36px;
+      padding-bottom: 30px;
+      color: var(--text);
+    }
+
+    .quick {
+      flex: 1;
+      min-width: 0;
+      padding-top: 25px;
+      padding-left: 20px;
+      padding-right: 20px;
+      padding-bottom: 30px;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--text);
+      text-align: left;
+    }
+
+    /* FIELDSET & LEGEND */
+    fieldset {
+      border: 1px solid var(--border);
+      margin: 0 20px 20px 0;
+      padding: 12px 16px 14px;
+      text-align: left;
+      background: #ffffff;
+    }
+
+    legend {
+      font-size: 16.5pt;
+      line-height: 1.25;
+      font-weight: normal;
+      text-align: left;
+      margin: 1px 0;
+      padding: 2px 6px;
+      color: var(--text);
+    }
+
+    legend::first-letter {
+      color: var(--purple-vivid);
+      font-weight: 700;
+    }
+
+    .sticky {
+      position: sticky;
+      top: 14px;
+    }
+
+    /* DIVIDERS */
+    hr {
+      overflow: visible;
+      padding: 0;
+      margin: 18px 0;
+      border: none;
+      border-top: medium double var(--purple-soft);
+      color: var(--purple-soft);
+      text-align: center;
+    }
+
+    hr::after {
+      content: "✦ ✦ ✦";
+      display: inline-block;
+      position: relative;
+      font-size: 20px;
+      top: -13px;
+      padding: 0 8px;
+      background: #ffffff;
+      color: var(--purple-vivid);
+    }
+
+    /* SIDEBAR SEARCH & REPO ACTIONS */
+    .search-wrap {
+      text-align: center;
+      margin: 12px 0 6px;
+    }
+
+    #search {
+      border: 1px solid #cdb8ec;
+      background: var(--purple-pale);
+      color: var(--text);
+      padding: 4px 10px;
+      width: 100%;
+      max-width: 280px;
+      height: 28px;
+      font-size: 15px;
+      text-align: center;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    #search:hover,
+    #search:focus {
+      outline: none;
+      border-color: var(--purple-vivid);
+      box-shadow: 0 0 18px rgba(147, 51, 234, 0.45);
+    }
+
+    #search::placeholder {
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .repo-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .repo-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 13px 16px;
-      border-radius: 12px;
-      color: #fff;
-      cursor: pointer;
-      border: none;
-      transition: opacity 0.15s ease;
-    }
-    .btn:active { opacity: 0.8; }
-    .btn-sileo { background: var(--sileo); }
-    .btn-zebra { background: var(--zebra); }
-    .btn-copy {
-      background: transparent;
+      gap: 7px;
+      padding: 7px 12px;
+      font-size: 14.5px;
       border: 1px solid var(--border);
+      background: var(--purple-pale);
       color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      text-decoration: none !important;
     }
+
+    .repo-btn:hover {
+      background: #ede2ff;
+      border-color: var(--purple-vivid);
+      box-shadow: 0 0 12px rgba(147, 51, 234, 0.2);
+    }
+
+    .repo-btn.primary {
+      background: var(--purple-vivid);
+      border-color: var(--purple-deep);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .repo-btn.primary:hover {
+      background: var(--purple-deep);
+      color: #ffffff;
+    }
+
+    .repo-btn.zebra {
+      background: #6d28d9;
+      border-color: #5b21b6;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .repo-btn.zebra:hover {
+      background: #5b21b6;
+      color: #ffffff;
+    }
+
     .url-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: #0f1218;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      margin-top: 9px;
+      padding: 6px 8px;
+      background: #fbf8ff;
+      border: 1px dashed #c8b2eb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
       color: var(--muted);
       word-break: break-all;
+      text-align: center;
     }
-    h2 {
+
+    /* PAGINATION TOP & BOTTOM */
+    .paginationtop {
+      margin-left: -15px;
+      padding-top: 8px;
+      padding-bottom: 18px;
+      text-align: center;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .paginationtop .count-line {
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .reset-filter {
+      display: none;
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--purple-deep);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .paginationbottom {
+      text-align: center;
+      padding: 6px 0 10px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* FILETREE NAVIGATION (pure CSS + vanilla JS matching jquery.treeview) */
+    .treeview,
+    .treeview ul {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .treeview ul {
+      margin-top: 3px;
+    }
+
+    .treeview li {
+      position: relative;
+      margin: 0;
+      padding: 3px 0 3px 18px;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+
+    /* Vertical & horizontal dotted tree connectors */
+    .treeview li::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 6px;
+      border-left: 1px dotted #bda6e3;
+    }
+
+    .treeview li::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 6px;
+      width: 10px;
+      border-top: 1px dotted #bda6e3;
+    }
+
+    .treeview li:last-child::before {
+      height: 12px;
+      bottom: auto;
+    }
+
+    .treeview .hitarea {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      width: 13px;
+      height: 13px;
+      border: 1px solid #b59be0;
+      background: #ffffff;
+      color: var(--purple-deep);
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 11px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .treeview .hitarea:hover {
+      border-color: var(--purple-vivid);
+      background: var(--purple-pale);
+    }
+
+    .filetree span.folder,
+    .filetree span.nav-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .filetree span.folder {
+      font-weight: 700;
+      color: #2c1947;
+    }
+
+    .filetree span.folder:hover {
+      color: var(--purple-vivid);
+    }
+
+    .tree-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .treeview a.active-node {
+      background-color: var(--bg-bar);
+      color: var(--purple-deep);
+      padding: 0 4px;
+    }
+
+    /* POSTS & PERMALINK DRAWER */
+    .asdfg {
+      margin-bottom: 6px;
+    }
+
+    .asdfg.hidden-post {
+      display: none;
+    }
+
+    .asdfg fieldset {
+      margin-right: 20px;
+      margin-bottom: 20px;
+      padding: 16px 0 0;
+    }
+
+    .postari {
+      padding: 0 20px;
+    }
+
+    h1 {
+      font-size: 25px;
+      line-height: 125%;
+      text-align: center;
+      font-weight: normal;
+      color: var(--text);
+      margin: 4px 0 12px;
+    }
+
+    .post-content {
+      padding: 0 20px 10px;
+    }
+
+    .post-content p {
       margin: 0 0 12px;
-      font-size: 16px;
     }
-    .pkg {
-      padding: 12px 0;
-      border-top: 1px solid var(--border);
+
+    .post-content a {
+      text-decoration: underline;
+      color: var(--purple-deep);
     }
-    .pkg:first-of-type { border-top: none; padding-top: 0; }
-    .pkg-name { font-weight: 600; font-size: 15px; }
-    .pkg-meta { color: var(--muted); font-size: 12px; margin: 3px 0 6px; }
-    .pkg-desc { color: #d0d5dd; font-size: 13px; line-height: 1.5; margin: 0; }
+
+    .post-content ul {
+      margin: 6px 0 14px;
+      padding-left: 22px;
+    }
+
+    .post-content li {
+      margin-bottom: 5px;
+    }
+
+    .post-content code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      background: var(--purple-pale);
+      border: 1px solid #e6daf9;
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: #4c1d95;
+    }
+
+    blockquote {
+      margin: 10px 0 14px;
+      padding-left: 15px;
+      border-left: 2px solid var(--purple-vivid);
+      color: #3b2a57;
+      overflow-wrap: break-word;
+    }
+
+    .pin {
+      color: var(--purple-vivid);
+      font-weight: 700;
+      float: right;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+    }
+
+    /* MEDIA FIGURES */
+    .media-row {
+      display: flex;
+      gap: 10px;
+      margin: 12px 0;
+      align-items: stretch;
+    }
+
+    .media-col {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .media-col img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      transition: opacity 0.15s ease;
+    }
+
+    .media-col img:hover {
+      opacity: 0.92;
+    }
+
+    .app-mini-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .app-mini-header img {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 14.5px;
+    }
+
+    .meta-table th,
+    .meta-table td {
+      padding: 5px 8px;
+      border-bottom: 1px dotted var(--border);
+      text-align: left;
+    }
+
+    .meta-table th {
+      color: var(--muted);
+      font-weight: normal;
+      width: 130px;
+    }
+
     .mini-row {
       display: flex;
-      gap: 8px;
-      margin-top: 10px;
       flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 6px;
     }
+
     .btn-mini {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 13px;
-      padding: 8px 12px;
-      border-radius: 9px;
-      color: #fff;
-      background: #2563eb;
+      padding: 5px 12px;
+      font-size: 14px;
+      border: 1px solid var(--purple-deep);
+      background: var(--purple-vivid);
+      color: #ffffff !important;
+      text-decoration: none !important;
+      transition: background-color 0.15s ease;
     }
+
+    .btn-mini:hover {
+      background: var(--purple-deep);
+      color: #ffffff !important;
+    }
+
     .btn-mini.secondary {
-      background: transparent;
+      background: var(--purple-pale);
+      border-color: var(--border);
+      color: var(--text) !important;
+    }
+
+    .btn-mini.secondary:hover {
+      border-color: var(--purple-vivid);
+      background: #ede2ff;
+    }
+
+    /* PERMALINK & TAGURI DRAWER (touhou-memories exact mechanic) */
+    .ascunde {
+      background-color: #ffffff;
+      min-height: 10px;
+      margin-top: -4px;
+      padding-top: 4px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .taguri {
+      display: none;
+      padding: 7px 14px;
+      border-top: 1px solid var(--border);
+      background: #fbf8ff;
+      font-size: 14px;
+    }
+
+    .taguri.open {
+      display: block;
+    }
+
+    .taguri .mic {
+      text-transform: lowercase;
+    }
+
+    .taguri a {
+      color: var(--purple-deep);
+      margin-right: 6px;
+      cursor: pointer;
+    }
+
+    .permalink {
+      background-color: var(--bg-bar);
       border: 1px solid var(--border);
+      min-height: 30px;
+      margin-top: -21px;
+      margin-bottom: 25px;
+      margin-left: 2px;
+      margin-right: 20px;
+      padding: 4px 20px;
+      overflow: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .permalink a,
+    .permalink span.meta-chip {
+      font-size: 14.5px;
+      display: inline-flex;
+      align-items: center;
       color: var(--text);
+    }
+
+    .permalink a.action-purple {
+      color: var(--purple-deep);
+      font-weight: 700;
+    }
+
+    .permalink a::after,
+    .permalink span.meta-chip::after {
+      background-color: #d0bee9;
+      content: "";
+      width: 1px;
+      height: 16px;
+      display: inline-block;
+      margin: 0 8px;
+    }
+
+    .permalink > :last-child::after {
+      display: none;
+    }
+
+    .hashtag {
+      cursor: pointer;
+      color: var(--purple-vivid) !important;
+      font-weight: 700;
+    }
+
+    /* LIGHTBOX */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(20, 10, 36, 0.85);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 90vh;
+      border: 2px solid var(--purple-soft);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+      background: #ffffff;
+    }
+
+    .empty-state {
+      display: none;
+      border: 1px solid var(--border);
+      padding: 28px 20px;
+      text-align: center;
+      margin-right: 20px;
+      color: var(--muted);
+    }
+
+    /* RESPONSIVE */
+    @media only screen and (max-width: 820px) {
+      .header {
+        max-height: 240px;
+        border-left: 0;
+        border-right: 0;
+      }
+
+      .cutie {
+        max-width: 100%;
+        flex-direction: column;
+        border-left: 0;
+        border-right: 0;
+      }
+
+      .sidebar {
+        width: 100%;
+        padding: 16px 14px 4px;
+      }
+
+      .sticky {
+        position: static;
+      }
+
+      fieldset,
+      .asdfg fieldset {
+        margin-right: 0;
+      }
+
+      .permalink {
+        margin-right: 0;
+        margin-left: 0;
+        padding: 5px 12px;
+      }
+
+      .quick {
+        width: 100%;
+        padding: 12px 14px 24px;
+      }
+
+      .empty-state {
+        margin-right: 0;
+      }
+
+      .paginationtop {
+        margin-left: 0;
+        padding-bottom: 12px;
+      }
+    }
+
+    @media only screen and (max-width: 480px) {
+      .header {
+        max-height: 195px;
+      }
+
+      legend {
+        font-size: 16pt;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <div class="header">
-        <img class="avatar" src="CydiaIcon.png" alt="Aya's PatchouliDatabase" />
-        <div>
-          <h1>Aya's PatchouliDatabase</h1>
-          <p class="subtitle">I've been in the basement. For about 495 years.</p>
-        </div>
-      </div>
-      <div class="btn-row">
-        <a id="sileo-link" class="btn btn-sileo" href="#">Thêm vào Sileo</a>
-        <a id="zebra-link" class="btn btn-zebra" href="#">Thêm vào Zebra</a>
-        <button id="copy-btn" class="btn btn-copy" type="button">Sao chép URL Repo</button>
-      </div>
-      <div id="repo-url" class="url-box"></div>
+  <div class="main-container">
+    <!-- HEADER BANNER -->
+    <div class="header-container">
+      <img class="header" src="banners/bannerpatch.png" alt="PatchouliDatabase" />
     </div>
 
-    <div class="card">
-      <h2>Gói APT (Sileo / Zebra)</h2>
-      <div class="pkg">
-        <div class="pkg-name">XMediaMenu</div>
-        <div class="pkg-meta">com.ayapatchouli.xmediamenu • Rootless (iphoneos-arm64) • iOS 15+</div>
-        <p class="pkg-desc">Thêm nút ba chấm (•••) kèm menu nhỏ trong trình xem ảnh, GIF và video của X (Twitter) để tải thẳng vào Thư viện Ảnh mà không cần Share Sheet.</p>
-      </div>
-      <div class="pkg">
-        <div class="pkg-name">XAdBlocker</div>
-        <div class="pkg-meta">com.ayapatchouli.xadblocker • Rootless (iphoneos-arm64) • iOS 15+</div>
-        <p class="pkg-desc">Chặn bài tài trợ (Promoted Tweets), quảng cáo trong bình luận, xu hướng tài trợ và quảng cáo trước video trên X (Twitter).</p>
-      </div>
-      <div class="pkg">
-        <div class="pkg-name">XSpeedBoost</div>
-        <div class="pkg-meta">com.ayapatchouli.xspeedboost • Rootless (iphoneos-arm64) • iOS 15+</div>
-        <p class="pkg-desc">Tối ưu hiệu năng và giảm giật lag cho X: tắt telemetry/scribe chạy nền, tắt nhảy số live-counter và tối ưu RAM cache.</p>
-      </div>
-      <div class="pkg">
-        <div class="pkg-name">TrollDecrypt</div>
-        <div class="pkg-meta">com.fiore.trolldecrypt • Rootless (iphoneos-arm64) • donato-fiore</div>
-        <p class="pkg-desc">Công cụ giải mã (decrypt) ứng dụng App Store thành file IPA trực tiếp trên iPhone.</p>
-      </div>
-      <div class="pkg">
-        <div class="pkg-name">AppStore++</div>
-        <div class="pkg-meta">com.cokepokes.appstoreplusplus • v0.10.1-5 • Rootful Mirror (iphoneos-arm) • CokePokes</div>
-        <p class="pkg-desc">Hạ cấp / nâng cấp ứng dụng trực tiếp trên App Store, chặn cập nhật, bỏ qua giới hạn 200MB và tắt quảng cáo tìm kiếm (chỉ hỗ trợ jailbreak Rootful).</p>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Ứng dụng TrollStore (.tipa)</h2>
-      <div class="pkg">
-        <div class="pkg-name">Dopamine</div>
-        <div class="pkg-meta">opa334/Dopamine • Jailbreak Rootless iOS 15 – 16</div>
-        <p class="pkg-desc">Jailbreak rootless cho iOS 15–16 (cài trực tiếp qua TrollStore, không cài qua Sileo).</p>
-        <div class="mini-row">
-          <a class="btn-mini" href="apple-magnifier://install?url=https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">Cài qua TrollStore</a>
-          <a class="btn-mini secondary" href="https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">Tải .tipa</a>
-          <a class="btn-mini secondary" href="https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.ipa">Tải .ipa</a>
+    <!-- TWO-COLUMN SHEET -->
+    <div class="cutie">
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+        <div class="paginationtop">
+          <span>đang hiển thị</span>
+          <div class="count-line" id="view-counter">9 / 9 mục</div>
+          <a id="reset-filter" class="reset-filter" href="#all">« hiện tất cả gói</a>
         </div>
+
+        <fieldset>
+          <legend>Welcome to PatchouliDatabase</legend>
+          <p style="margin: 4px 0 8px;">
+            <i>Let's see... How to take out the black thing in front of me without having to do anything...</i><br />
+            Kho lưu trữ <strong>APT Rootless</strong> (Sileo / Zebra) và ứng dụng <strong>TrollStore</strong> dành cho iOS 14 – 16.
+          </p>
+
+          <div class="repo-actions">
+            <a id="sileo-link" class="repo-btn primary" href="#">✦ Thêm nguồn vào Sileo</a>
+            <a id="zebra-link" class="repo-btn zebra" href="#">✦ Thêm nguồn vào Zebra</a>
+            <button id="copy-btn" class="repo-btn" type="button">Sao chép URL Repo</button>
+          </div>
+          <div id="repo-url" class="url-box"></div>
+
+          <div class="search-wrap">
+            <form id="search-form">
+              <input
+                type="text"
+                id="search"
+                name="tag"
+                placeholder="tìm gói hoặc #tag"
+                autocomplete="off"
+              />
+            </form>
+          </div>
+        </fieldset>
+
+        <fieldset class="sticky">
+          <legend>Navigation</legend>
+          <ul id="browser" class="filetree treeview">
+            <li>
+              <span class="nav-item" data-filter="all">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 2L2 7h2v7h3v-4h2v4h3V7h2L8 2z" fill="#9333ea"/>
+                </svg>
+                <a href="#all">Trang chủ (Tất cả gói)</a>
+              </span>
+            </li>
+            <li>
+              <span class="nav-item" data-filter="tweak">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <rect x="2" y="2" width="12" height="12" rx="2" fill="#e9d5ff" stroke="#7e22ce"/>
+                  <path d="M5 8h6M8 5v6" stroke="#7e22ce" stroke-width="1.5"/>
+                </svg>
+                <a href="#tag-tweak">Chỉ xem Tweaks</a>
+              </span>
+            </li>
+            <li>
+              <span class="nav-item" data-filter="trollstore">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 1l2.2 4.5 5 .7-3.6 3.5.9 5L8 12.4 3.5 14.7l.9-5L.8 6.2l5-.7L8 1z" fill="#a855f7"/>
+                </svg>
+                <a href="#tag-trollstore">Ứng dụng TrollStore</a>
+              </span>
+            </li>
+            <li class="collapsable">
+              <span class="folder">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <path d="M1 3.5A1.5 1.5 0 012.5 2h3.6l1.4 1.5h6A1.5 1.5 0 0115 5v7.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z" fill="#c084fc" stroke="#6b21a8"/>
+                </svg>
+                Tweaks (Rootless)
+              </span>
+              <ul>
+                <li>
+                  <span class="nav-item" data-jump="pkg-xmediamenu">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" fill="#9333ea"/><circle cx="5.5" cy="8" r="1" fill="#fff"/><circle cx="8" cy="8" r="1" fill="#fff"/><circle cx="10.5" cy="8" r="1" fill="#fff"/></svg>
+                    <a href="#pkg-xmediamenu">XMediaMenu</a>
+                  </span>
+                </li>
+                <li>
+                  <span class="nav-item" data-jump="pkg-xadblocker">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L13.5 4v4c0 3.3-2.3 5.7-5.5 6.5C4.8 13.7 2.5 11.3 2.5 8V4L8 1.5z" fill="#7e22ce"/></svg>
+                    <a href="#pkg-xadblocker">XAdBlocker</a>
+                  </span>
+                </li>
+                <li>
+                  <span class="nav-item" data-jump="pkg-xspeedboost">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><path d="M9 1L3 9h4.5L6.5 15 13 7H8.5L9 1z" fill="#a855f7"/></svg>
+                    <a href="#pkg-xspeedboost">XSpeedBoost</a>
+                  </span>
+                </li>
+                <li>
+                  <span class="nav-item" data-jump="pkg-fbadblocker">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" fill="#6d28d9"/><path d="M9 13V8.5h1.5l.3-2H9V5.4c0-.6.2-1 1-1h.9V2.8c-.2 0-.8-.1-1.5-.1-1.5 0-2.5.9-2.5 2.6v1.2H5.5v2h1.4V13H9z" fill="#fff"/></svg>
+                    <a href="#pkg-fbadblocker">FBAdBlocker</a>
+                  </span>
+                </li>
+              </ul>
+            </li>
+            <li class="collapsable">
+              <span class="folder">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <path d="M1 3.5A1.5 1.5 0 012.5 2h3.6l1.4 1.5h6A1.5 1.5 0 0115 5v7.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z" fill="#c084fc" stroke="#6b21a8"/>
+                </svg>
+                Games &amp; Ports
+              </span>
+              <ul>
+                <li>
+                  <span class="nav-item" data-jump="pkg-th06">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.4"/><path d="M8 3.5l1.3 3.1 3.3.3-2.5 2.2.7 3.3L8 10.6l-2.8 1.8.7-3.3-2.5-2.2 3.3-.3L8 3.5z" fill="#9333ea"/></svg>
+                    <a href="#pkg-th06">Touhou 6: Embodiment of Scarlet Devil</a>
+                  </span>
+                </li>
+              </ul>
+            </li>
+            <li class="expandable">
+              <span class="folder">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <path d="M1 3.5A1.5 1.5 0 012.5 2h3.6l1.4 1.5h6A1.5 1.5 0 0115 5v7.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z" fill="#c084fc" stroke="#6b21a8"/>
+                </svg>
+                Utilities &amp; Mirror
+              </span>
+              <ul>
+                <li>
+                  <span class="nav-item" data-jump="pkg-trolldecrypt-apt">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#9333ea"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#6b21a8" stroke-width="1.5"/></svg>
+                    <a href="#pkg-trolldecrypt-apt">TrollDecrypt (Rootless)</a>
+                  </span>
+                </li>
+                <li>
+                  <span class="nav-item" data-jump="pkg-appstoreplus">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" fill="#8b5cf6"/><path d="M8 4l3.5 7H10l-.8-1.7H6.8L6 11H4.5L8 4zm0 2.5L7.3 8h1.4L8 6.5z" fill="#fff"/></svg>
+                    <a href="#pkg-appstoreplus">AppStore++ (Rootful)</a>
+                  </span>
+                </li>
+              </ul>
+            </li>
+            <li class="expandable">
+              <span class="folder">
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none">
+                  <path d="M1 3.5A1.5 1.5 0 012.5 2h3.6l1.4 1.5h6A1.5 1.5 0 0115 5v7.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z" fill="#c084fc" stroke="#6b21a8"/>
+                </svg>
+                TrollStore (.tipa)
+              </span>
+              <ul>
+                <li>
+                  <span class="nav-item" data-jump="pkg-dopamine">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" fill="#7c3aed"/><path d="M5.5 8.5l2 2 3.5-4.5" stroke="#fff" stroke-width="1.6"/></svg>
+                    <a href="#pkg-dopamine">Dopamine Jailbreak</a>
+                  </span>
+                </li>
+                <li>
+                  <span class="nav-item" data-jump="pkg-trolldecrypt-tipa">
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#a855f7"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#6b21a8" stroke-width="1.5"/></svg>
+                    <a href="#pkg-trolldecrypt-tipa">TrollDecrypt (.tipa)</a>
+                  </span>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </fieldset>
       </div>
-      <div class="pkg">
-        <div class="pkg-name">TrollDecrypt</div>
-        <div class="pkg-meta">donato-fiore/TrollDecrypt • Bản TrollStore</div>
-        <p class="pkg-desc">Bản cài độc lập qua TrollStore (cũng có sẵn dạng .deb trong Sileo/Zebra ở trên).</p>
-        <div class="mini-row">
-          <a class="btn-mini" href="apple-magnifier://install?url=https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">Cài qua TrollStore</a>
-          <a class="btn-mini secondary" href="https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">Tải .tipa</a>
+
+      <!-- MAIN CONTENT COLUMN -->
+      <div class="quick">
+        <div id="empty-state" class="empty-state">
+          Không tìm thấy gói nào khớp với từ khoá hoặc thẻ này.<br />
+          <a href="#all" id="empty-reset" style="color: var(--purple-deep); text-decoration: underline;">Hiện lại tất cả gói</a>
+        </div>
+
+        <!-- POST 1: Touhou 6 iOS Port (Featured) -->
+        <div class="asdfg" id="pkg-th06" data-tags="touhou th06 eosd game port rootless ios14">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <span class="pin">✦ FEATURED</span>
+                <h1>Touhou 6 ~ Embodiment of Scarlet Devil (iOS)</h1>
+              </div>
+              <div class="post-content">
+                <div class="media-row">
+                  <div class="media-col">
+                    <img src="banners/featured.jpg" alt="Touhou 6 Embodiment of Scarlet Devil iOS" data-zoom="banners/featured.jpg" />
+                  </div>
+                </div>
+                <p>
+                  Bản port <strong>iOS arm64 native</strong> từ nhánh <code>portable</code> của
+                  <strong>GensokyoClub/th06</strong> (All-in-One kèm sẵn data v1.02h English + 17 bản nhạc nền WAV gốc, cài xong vào chơi ngay).
+                </p>
+                <hr />
+                <ul>
+                  <li><strong>OpenGL ES 2.0</strong> mượt 60 FPS trên iPhone 6s trở lên (khóa màn ngang chuẩn 4:3).</li>
+                  <li><strong>Cụm phím cảm ứng UIKit</strong>: cần analog nổi 8 hướng ở lề trái + <code>SHOT</code>, <code>BOMB</code>, <code>SLOW</code> (Focus), công tắc <code>AUTO</code>, <code>SKIP</code>, <code>MENU</code> + rung Taptic Engine.</li>
+                  <li>Hỗ trợ tay cầm MFi / Bluetooth và stream trực tiếp từ bundle không nhân đôi dung lượng.</li>
+                </ul>
+                <table class="meta-table">
+                  <tr><th>Bundle ID</th><td><code>com.gensokyoclub.th06</code></td></tr>
+                  <tr><th>Phiên bản</th><td>1.0.2-3 • iOS 14.0+ arm64 (Dopamine Rootless)</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="touhou">#touhou</a>
+                <a data-tag="th06">#th06</a>
+                <a data-tag="eosd">#eosd</a>
+                <a data-tag="game">#game</a>
+                <a data-tag="rootless">#rootless</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.gensokyoclub.th06</span>
+            <span class="meta-chip">v1.0.2-3 • Games</span>
+            <a class="action-purple" href="depictions/web/com.gensokyoclub.th06.html">chi tiết</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 2: XMediaMenu -->
+        <div class="asdfg" id="pkg-xmediamenu" data-tags="tweak xmediamenu twitter x rootless ios15">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>XMediaMenu</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Thêm nút ba chấm (<strong>•••</strong>) kèm menu nhỏ gốc iOS 15 ở góc trên bên phải khi xem ảnh, GIF và video trên <strong>X (Twitter)</strong> để tải thẳng vào Thư viện Ảnh mà không cần Share Sheet.
+                </p>
+                <blockquote>
+                  Hỗ trợ tải ảnh chất lượng gốc (<code>name=orig</code>), chọn độ phân giải MP4, sao chép link nhanh và hiển thị HUD tiến trình tải nổi có nút Huỷ.
+                </blockquote>
+                <table class="meta-table">
+                  <tr><th>Bundle ID</th><td><code>com.ayapatchouli.xmediamenu</code></td></tr>
+                  <tr><th>Kiến trúc</th><td>Rootless (<code>iphoneos-arm64</code>) • iOS 15+</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="tweak">#tweak</a>
+                <a data-tag="xmediamenu">#xmediamenu</a>
+                <a data-tag="twitter">#twitter</a>
+                <a data-tag="rootless">#rootless</a>
+                <a data-tag="ios15">#ios15</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.ayapatchouli.xmediamenu</span>
+            <span class="meta-chip">v1.3.0 • Rootless</span>
+            <a class="action-purple" href="depictions/web/com.ayapatchouli.xmediamenu.html">chi tiết</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 3: XAdBlocker -->
+        <div class="asdfg" id="pkg-xadblocker" data-tags="tweak xadblocker adblock twitter x rootless ios15">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>XAdBlocker</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Tweak chặn quảng cáo gọn nhẹ cho <strong>X (Twitter)</strong>: loại bỏ bài tài trợ (Promoted Tweets), quảng cáo xen giữa bình luận, xu hướng tài trợ và quảng cáo trước video.
+                </p>
+                <table class="meta-table">
+                  <tr><th>Bundle ID</th><td><code>com.ayapatchouli.xadblocker</code></td></tr>
+                  <tr><th>Kiến trúc</th><td>Rootless (<code>iphoneos-arm64</code>) • iOS 15+</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="tweak">#tweak</a>
+                <a data-tag="xadblocker">#xadblocker</a>
+                <a data-tag="adblock">#adblock</a>
+                <a data-tag="twitter">#twitter</a>
+                <a data-tag="rootless">#rootless</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.ayapatchouli.xadblocker</span>
+            <span class="meta-chip">v1.1.0 • Rootless</span>
+            <a class="action-purple" href="depictions/web/com.ayapatchouli.xadblocker.html">chi tiết</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 4: XSpeedBoost -->
+        <div class="asdfg" id="pkg-xspeedboost" data-tags="tweak xspeedboost performance twitter x rootless ios15">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>XSpeedBoost</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Tối ưu hiệu năng và giảm giật lag khi lướt <strong>X (Twitter)</strong>: tắt telemetry / Scribe ghi đĩa chạy nền, tắt nhảy số live-counter gây khựng khung hình và tối ưu RAM cache.
+                </p>
+                <table class="meta-table">
+                  <tr><th>Bundle ID</th><td><code>com.ayapatchouli.xspeedboost</code></td></tr>
+                  <tr><th>Kiến trúc</th><td>Rootless (<code>iphoneos-arm64</code>) • iOS 15+</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="tweak">#tweak</a>
+                <a data-tag="xspeedboost">#xspeedboost</a>
+                <a data-tag="performance">#performance</a>
+                <a data-tag="twitter">#twitter</a>
+                <a data-tag="rootless">#rootless</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.ayapatchouli.xspeedboost</span>
+            <span class="meta-chip">v1.1.0 • Rootless</span>
+            <a class="action-purple" href="depictions/web/com.ayapatchouli.xspeedboost.html">chi tiết</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 5: FBAdBlocker -->
+        <div class="asdfg" id="pkg-fbadblocker" data-tags="tweak fbadblocker facebook adblock rootless ios15">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>FBAdBlocker</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Chặn quảng cáo cho <strong>Facebook</strong> trên iOS 15+: ẩn bài viết Được tài trợ (Sponsored) trên Bảng tin không để lại khoảng trống, chặn quảng cáo trong video (Ad Break) và lọc dữ liệu quảng cáo GraphQL.
+                </p>
+                <table class="meta-table">
+                  <tr><th>Bundle ID</th><td><code>com.ayapatchouli.fbadblocker</code></td></tr>
+                  <tr><th>Kiến trúc</th><td>Rootless (<code>iphoneos-arm64</code>) • iOS 15+</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="tweak">#tweak</a>
+                <a data-tag="fbadblocker">#fbadblocker</a>
+                <a data-tag="facebook">#facebook</a>
+                <a data-tag="adblock">#adblock</a>
+                <a data-tag="rootless">#rootless</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.ayapatchouli.fbadblocker</span>
+            <span class="meta-chip">v1.3.0 • Rootless</span>
+            <a class="action-purple" href="depictions/web/com.ayapatchouli.fbadblocker.html">chi tiết</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 6: TrollDecrypt (APT) -->
+        <div class="asdfg" id="pkg-trolldecrypt-apt" data-tags="utility trolldecrypt decrypt ipa rootless apt">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>TrollDecrypt</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Công cụ giải mã (decrypt) ứng dụng App Store thành file <code>.ipa</code> trực tiếp trên iPhone. Phiên bản <code>.deb</code> cài qua Sileo / Zebra được đồng bộ tự động từ release mới nhất của <code>donato-fiore/TrollDecrypt</code>.
+                </p>
+                <table class="meta-table">
+                  <tr><th>Bundle ID</th><td><code>com.fiore.trolldecrypt</code></td></tr>
+                  <tr><th>Tác giả</th><td>donato-fiore • Rootless (<code>iphoneos-arm64</code>)</td></tr>
+                </table>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="utility">#utility</a>
+                <a data-tag="trolldecrypt">#trolldecrypt</a>
+                <a data-tag="rootless">#rootless</a>
+                <a data-tag="ipa">#ipa</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.fiore.trolldecrypt</span>
+            <span class="meta-chip">Rootless • donato-fiore</span>
+            <a class="action-purple" href="https://github.com/donato-fiore/TrollDecrypt" target="_blank" rel="noopener">github</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 7: AppStore++ (Rootful Mirror) -->
+        <div class="asdfg" id="pkg-appstoreplus" data-tags="tweak appstore++ appstoreplusplus downgrade rootful mirror">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>AppStore++</h1>
+              </div>
+              <div class="post-content">
+                <div class="app-mini-header">
+                  <img src="depictions/assets/appstoreplus/icon.png" alt="AppStore++" />
+                  <div>
+                    <strong>AppStore++ (Rootful Mirror)</strong><br />
+                    <span style="color: var(--muted); font-size: 14px;">v0.10.1-5 • CokePokes • iOS 11 – 15</span>
+                  </div>
+                </div>
+                <p>
+                  Hạ cấp / nâng cấp ứng dụng trực tiếp trên App Store, chặn cập nhật, bỏ qua giới hạn 200MB và tắt quảng cáo tìm kiếm (chỉ hỗ trợ jailbreak <strong>Rootful</strong> <code>iphoneos-arm</code>).
+                </p>
+                <div class="media-row">
+                  <div class="media-col" style="max-width: 240px; margin: 0 auto;">
+                    <img src="depictions/assets/appstoreplus/screenshot1.jpeg" alt="AppStore++ Screenshot" data-zoom="depictions/assets/appstoreplus/screenshot1.jpeg" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="tweak">#tweak</a>
+                <a data-tag="appstore++">#appstore++</a>
+                <a data-tag="rootful">#rootful</a>
+                <a data-tag="mirror">#mirror</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">com.cokepokes.appstoreplusplus</span>
+            <span class="meta-chip">v0.10.1-5 • Rootful</span>
+            <a class="action-purple" href="depictions/web/com.cokepokes.appstoreplusplus.html">chi tiết</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 8: Dopamine (TrollStore) -->
+        <div class="asdfg" id="pkg-dopamine" data-tags="trollstore dopamine jailbreak rootless ios15 ios16 tipa ipa">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>Dopamine (TrollStore)</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Jailbreak rootless cho iOS 15 – 16 từ <code>opa334/Dopamine</code> (cài trực tiếp qua TrollStore, không cài qua Sileo).
+                </p>
+                <div class="mini-row">
+                  <a class="btn-mini" href="apple-magnifier://install?url=https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">Cài qua TrollStore</a>
+                  <a class="btn-mini secondary" href="https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">Tải .tipa</a>
+                  <a class="btn-mini secondary" href="https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.ipa">Tải .ipa</a>
+                </div>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="trollstore">#trollstore</a>
+                <a data-tag="dopamine">#dopamine</a>
+                <a data-tag="jailbreak">#jailbreak</a>
+                <a data-tag="rootless">#rootless</a>
+                <a data-tag="tipa">#tipa</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">opa334/Dopamine</span>
+            <span class="meta-chip">iOS 15 – 16 • TrollStore</span>
+            <a class="action-purple" href="apple-magnifier://install?url=https://github.com/opa334/Dopamine/releases/latest/download/Dopamine.tipa">cài ngay</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <!-- POST 9: TrollDecrypt (.tipa) -->
+        <div class="asdfg" id="pkg-trolldecrypt-tipa" data-tags="trollstore trolldecrypt decrypt tipa">
+          <fieldset>
+            <div class="text post" tabindex="-1">
+              <div class="postari">
+                <h1>TrollDecrypt (.tipa)</h1>
+              </div>
+              <div class="post-content">
+                <p>
+                  Bản cài độc lập qua TrollStore từ <code>donato-fiore/TrollDecrypt</code> (cũng có sẵn dạng <code>.deb</code> trong kho Sileo/Zebra ở trên).
+                </p>
+                <div class="mini-row">
+                  <a class="btn-mini" href="apple-magnifier://install?url=https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">Cài qua TrollStore</a>
+                  <a class="btn-mini secondary" href="https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">Tải .tipa</a>
+                </div>
+              </div>
+            </div>
+            <div class="ascunde"></div>
+            <div class="taguri">
+              <b>Tags: </b>
+              <span class="mic">
+                <a data-tag="trollstore">#trollstore</a>
+                <a data-tag="trolldecrypt">#trolldecrypt</a>
+                <a data-tag="tipa">#tipa</a>
+              </span>
+            </div>
+          </fieldset>
+          <div class="permalink">
+            <span class="meta-chip">donato-fiore/TrollDecrypt</span>
+            <span class="meta-chip">Bản TrollStore • .tipa</span>
+            <a class="action-purple" href="apple-magnifier://install?url=https://github.com/donato-fiore/TrollDecrypt/releases/latest/download/TrollDecrypt.tipa">cài ngay</a>
+            <a class="hashtag" title="Hiện/ẩn thẻ">#</a>
+          </div>
+        </div>
+
+        <div class="paginationbottom">
+          <span style="color: var(--purple-vivid);">❀</span>
+          PatchouliDatabase • Violet Library Archive
+          <span style="color: var(--purple-vivid);">❀</span>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    const repoUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, "");
-    document.getElementById("repo-url").textContent = repoUrl;
-    document.getElementById("sileo-link").href = "sileo://source/" + repoUrl;
-    document.getElementById("zebra-link").href = "zbra://sources/add/" + repoUrl;
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
 
-    document.getElementById("copy-btn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(repoUrl);
-        document.getElementById("copy-btn").textContent = "Đã sao chép URL!";
-        setTimeout(() => {
-          document.getElementById("copy-btn").textContent = "Sao chép URL Repo";
-        }, 1800);
-      } catch (_) {}
-    });
+  <script>
+    (function () {
+      const repoUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, "");
+      document.getElementById("repo-url").textContent = repoUrl;
+      document.getElementById("sileo-link").href = "sileo://source/" + repoUrl;
+      document.getElementById("zebra-link").href = "zbra://sources/add/" + repoUrl;
+
+      const copyBtn = document.getElementById("copy-btn");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(repoUrl);
+          copyBtn.textContent = "Đã sao chép URL!";
+          setTimeout(() => {
+            copyBtn.textContent = "Sao chép URL Repo";
+          }, 1800);
+        } catch (_) {}
+      });
+
+      /* Treeview collapsible folders (touhou-memories style) */
+      document.querySelectorAll("#browser li").forEach((li) => {
+        const subUl = li.querySelector(":scope > ul");
+        if (!subUl) return;
+        const isExpanded = !li.classList.contains("expandable");
+        subUl.style.display = isExpanded ? "block" : "none";
+
+        const hit = document.createElement("span");
+        hit.className = "hitarea";
+        hit.textContent = isExpanded ? "-" : "+";
+        li.insertBefore(hit, li.firstChild);
+
+        const toggle = () => {
+          const open = subUl.style.display !== "none";
+          subUl.style.display = open ? "none" : "block";
+          hit.textContent = open ? "+" : "-";
+          li.classList.toggle("expandable", open);
+          li.classList.toggle("collapsable", !open);
+        };
+
+        hit.addEventListener("click", toggle);
+        const folderLabel = li.querySelector(":scope > span.folder");
+        if (folderLabel) folderLabel.addEventListener("click", toggle);
+      });
+
+      /* Tag drawer slide toggle via '#' button */
+      document.querySelectorAll(".hashtag").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          const card = btn.closest(".asdfg");
+          if (!card) return;
+          const drawer = card.querySelector(".taguri");
+          if (drawer) drawer.classList.toggle("open");
+        });
+      });
+
+      /* Colourful purple blockquotes */
+      const bqColors = ["#9333ea", "#6d28d9", "#c026d3"];
+      document.querySelectorAll("blockquote").forEach((bq, i) => {
+        bq.style.borderLeftColor = bqColors[i % bqColors.length];
+      });
+
+      /* Live search & tag filtering */
+      const posts = Array.from(document.querySelectorAll(".asdfg"));
+      const searchInput = document.getElementById("search");
+      const counterEl = document.getElementById("view-counter");
+      const resetEl = document.getElementById("reset-filter");
+      const emptyEl = document.getElementById("empty-state");
+
+      function applyFilter(query) {
+        const q = (query || "").trim().toLowerCase().replace(/^#/, "");
+        let visible = 0;
+
+        posts.forEach((post) => {
+          if (!q || q === "all") {
+            post.classList.remove("hidden-post");
+            visible++;
+            return;
+          }
+          const haystack = (post.textContent + " " + (post.dataset.tags || "")).toLowerCase();
+          const match = haystack.includes(q);
+          post.classList.toggle("hidden-post", !match);
+          if (match) visible++;
+        });
+
+        counterEl.textContent = visible + " / " + posts.length + " mục";
+        const isFiltered = Boolean(q && q !== "all");
+        resetEl.style.display = isFiltered ? "inline-block" : "none";
+        emptyEl.style.display = visible === 0 ? "block" : "none";
+      }
+
+      searchInput.addEventListener("input", () => applyFilter(searchInput.value));
+      document.getElementById("search-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        applyFilter(searchInput.value);
+      });
+
+      function resetAll(e) {
+        if (e) e.preventDefault();
+        searchInput.value = "";
+        applyFilter("");
+      }
+      resetEl.addEventListener("click", resetAll);
+      document.getElementById("empty-reset").addEventListener("click", resetAll);
+
+      /* Tag clicks inside .taguri */
+      document.querySelectorAll(".taguri a[data-tag]").forEach((tagLink) => {
+        tagLink.addEventListener("click", (e) => {
+          e.preventDefault();
+          const tag = tagLink.dataset.tag;
+          searchInput.value = "#" + tag;
+          applyFilter(tag);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      /* Navigation tree clicks */
+      document.querySelectorAll("#browser .nav-item").forEach((item) => {
+        item.addEventListener("click", (e) => {
+          e.preventDefault();
+          document.querySelectorAll("#browser a").forEach((a) => a.classList.remove("active-node"));
+          const anchor = item.querySelector("a");
+          if (anchor) anchor.classList.add("active-node");
+
+          if (item.dataset.filter) {
+            const f = item.dataset.filter;
+            searchInput.value = f === "all" ? "" : "#" + f;
+            applyFilter(f === "all" ? "" : f);
+          } else if (item.dataset.jump) {
+            resetAll();
+            const target = document.getElementById(item.dataset.jump);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      });
+
+      /* Image lightbox */
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      document.querySelectorAll("[data-zoom]").forEach((img) => {
+        img.addEventListener("click", () => {
+          lightboxImg.src = img.dataset.zoom;
+          lightbox.classList.add("open");
+          lightbox.setAttribute("aria-hidden", "false");
+        });
+      });
+      lightbox.addEventListener("click", () => {
+        lightbox.classList.remove("open");
+        lightbox.setAttribute("aria-hidden", "true");
+        lightboxImg.src = "";
+      });
+    })();
   </script>
 </body>
 </html>

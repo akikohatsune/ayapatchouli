@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Touhou 6 ~ Embodiment of Scarlet Devil</title>
+  <link rel="icon" type="image/png" href="../../CydiaIcon.png" />
+  <style>
+    :root {
+      --bg: #f7f3ff;
+      --sheet: #ffffff;
+      --bar: #f3ecff;
+      --border: #dfd3f5;
+      --text: #1b122b;
+      --muted: #6e5d8c;
+      --purple: #9333ea;
+      --purple-deep: #7e22ce;
+      --purple-soft: #d8b4fe;
+    }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body {
+      margin: 0;
+      padding: 18px 14px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 16px;
+    }
+    .sheet {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--sheet);
+      border: 1px solid var(--border);
+      padding: 18px 18px 22px;
+    }
+    fieldset {
+      border: 1px solid var(--border);
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: #ffffff;
+    }
+    legend {
+      font-size: 16.5pt;
+      line-height: 1.25;
+      text-align: left;
+      padding: 2px 6px;
+    }
+    legend::first-letter { color: var(--purple); font-weight: 700; }
+    .meta { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+    .banner {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: #faf6ff;
+      border: 1px solid #e6daf9;
+      padding: 1px 5px;
+      color: #4c1d95;
+    }
+    hr {
+      overflow: visible;
+      border: none;
+      border-top: medium double var(--purple-soft);
+      text-align: center;
+      margin: 16px 0;
+    }
+    hr::after {
+      content: "✦ ✦ ✦";
+      display: inline-block;
+      position: relative;
+      top: -12px;
+      background: #ffffff;
+      padding: 0 8px;
+      color: var(--purple);
+    }
+    .permalink {
+      background: var(--bar);
+      border: 1px solid var(--border);
+      margin-top: -19px;
+      margin-bottom: 18px;
+      padding: 5px 14px;
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: var(--purple-deep); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <fieldset>
+      <legend>Touhou 6 ~ Embodiment of Scarlet Devil</legend>
+      <p class="meta">Phiên bản 1.0.2-3 • iOS 14.0+ arm64 • Dopamine Rootless</p>
+      <img class="banner" src="../../banners/featured.jpg" alt="Touhou 6 iOS" />
+      <p>Bản port <strong>iOS arm64 native</strong> từ nhánh <code>portable</code> của <strong>GensokyoClub/th06</strong> (All-in-One kèm sẵn data v1.02h English + nhạc nền WAV gốc, cài xong vào chơi luôn).</p>
+      <hr />
+      <ul>
+        <li><strong>OpenGL ES 2.0</strong> mượt 60 FPS trên iPhone 6s (khóa màn ngang chuẩn 4:3).</li>
+        <li><strong>Cụm phím cảm ứng UIKit</strong>: cần analog nổi 8 hướng ở lề trái + <code>SHOT</code>, <code>BOMB</code>, <code>SLOW</code> (Focus), công tắc <code>AUTO</code> bắn tự động, <code>SKIP</code>, <code>MENU</code> ở lề phải + rung Taptic Engine.</li>
+        <li>Hỗ trợ tay cầm MFi / Bluetooth.</li>
+        <li>Stream trực tiếp nhạc nền và <code>.DAT</code> từ bundle ứng dụng, không tốn nhân đôi bộ nhớ máy.</li>
+      </ul>
+    </fieldset>
+    <div class="permalink">
+      <span>com.gensokyoclub.th06</span>
+      <span>•</span>
+      <a href="../../index.html">« Quay lại PatchouliDatabase</a>
+    </div>
+
+    <fieldset>
+      <legend>Thay đổi</legend>
+      <ul>
+        <li><strong>1.0.2-2</strong>: Tích hợp sẵn toàn bộ data Touhou 6 v1.02h English (<code>th06e_*.DAT</code>) và 17 bản nhạc nền <code>bgm/*.wav</code>.</li>
+        <li><strong>1.0.2-1</strong>: Bản port iOS arm64 đầu tiên với OpenGL ES 2.0 và bộ điều khiển cảm ứng chuyên dụng.</li>
+      </ul>
+    </fieldset>
+  </div>
+</body>
+</html>

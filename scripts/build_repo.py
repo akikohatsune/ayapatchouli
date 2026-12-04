@@ -14,14 +14,14 @@ import sys
 from pathlib import Path
 
 
-RELEASE_HEADER = """Origin: Aya's PatchouliDatabase
-Label: Aya's PatchouliDatabase
+RELEASE_HEADER = """Origin: PatchouliDatabase
+Label: PatchouliDatabase
 Suite: stable
 Version: 1.0
 Codename: ios
 Architectures: iphoneos-arm iphoneos-arm64
 Components: main
-Description: I've been in the basement. For about 495 years.
+Description: Let's see... How to take out the black thing in front of me without having to do anything...
 """
 
 

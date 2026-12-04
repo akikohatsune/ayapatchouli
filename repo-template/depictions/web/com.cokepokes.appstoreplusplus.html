@@ -4,23 +4,48 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AppStore++</title>
+  <link rel="icon" type="image/png" href="../../CydiaIcon.png" />
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      --bg: #f7f3ff;
+      --sheet: #ffffff;
+      --bar: #f3ecff;
+      --border: #dfd3f5;
+      --text: #1b122b;
+      --muted: #6e5d8c;
+      --purple: #9333ea;
+      --purple-deep: #7e22ce;
+      --purple-soft: #d8b4fe;
+    }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
     body {
       margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-      background: #0b0d10;
-      color: #f3f5f8;
+      padding: 18px 14px;
+      background: var(--bg);
+      color: var(--text);
       line-height: 1.55;
+      font-size: 16px;
     }
-    .box {
-      background: #151921;
-      border: 1px solid #252c38;
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 12px;
+    .sheet {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--sheet);
+      border: 1px solid var(--border);
+      padding: 18px 18px 22px;
     }
+    fieldset {
+      border: 1px solid var(--border);
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: #ffffff;
+    }
+    legend {
+      font-size: 16.5pt;
+      line-height: 1.25;
+      text-align: left;
+      padding: 2px 6px;
+    }
+    legend::first-letter { color: var(--purple); font-weight: 700; }
     .header {
       display: flex;
       align-items: center;
@@ -28,58 +53,80 @@
       margin-bottom: 12px;
     }
     .header img {
-      width: 60px;
-      height: 60px;
-      border-radius: 14px;
-      border: 1px solid #252c38;
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
       flex-shrink: 0;
     }
-    h2 { margin: 0 0 4px; font-size: 19px; }
-    h3 { margin: 0 0 8px; font-size: 15px; }
-    .meta { color: #98a2b3; font-size: 13px; margin: 0; }
-    ul { margin: 8px 0 0; padding-left: 20px; color: #d0d5dd; }
+    .meta { color: var(--muted); font-size: 14px; margin: 0; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
     li { margin-bottom: 6px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: #faf6ff;
+      border: 1px solid #e6daf9;
+      padding: 1px 5px;
+      color: #4c1d95;
+    }
     .shot {
       display: block;
       width: 100%;
       max-width: 240px;
-      border-radius: 12px;
-      border: 1px solid #252c38;
-      margin: 0 auto;
+      border: 1px solid var(--border);
+      margin: 4px auto;
     }
-    a { color: #60a5fa; text-decoration: none; }
+    .permalink {
+      background: var(--bar);
+      border: 1px solid var(--border);
+      margin-top: -19px;
+      margin-bottom: 18px;
+      padding: 5px 14px;
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: var(--purple-deep); text-decoration: none; }
+    a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <div class="header">
-      <img src="{{BASE_URL}}/depictions/assets/appstoreplus/icon.png" alt="AppStore++" />
-      <div>
-        <h2>AppStore++</h2>
-        <p class="meta">v0.10.1-5 • by CokePokes • iOS 11 – 15</p>
+  <div class="sheet">
+    <fieldset>
+      <legend>AppStore++</legend>
+      <div class="header">
+        <img src="../assets/appstoreplus/icon.png" alt="AppStore++" />
+        <div>
+          <p class="meta">v0.10.1-5 • by CokePokes • iOS 11 – 15</p>
+        </div>
       </div>
+      <p>Allows you to downgrade/upgrade apps in the AppStore, block updates, bypass 200MB download limit, disable search ads &amp; disable app thinning.</p>
+      <ul>
+        <li><strong>Rootful Mirror (<code>iphoneos-arm</code>)</strong>: Bản gốc nguyên bản từ <code>cokepokes.github.io</code>.</li>
+      </ul>
+    </fieldset>
+    <div class="permalink">
+      <span>com.cokepokes.appstoreplusplus</span>
+      <span>•</span>
+      <a href="https://twitter.com/CokePokes" target="_blank" rel="noopener">CokePokes on X →</a>
+      <span>•</span>
+      <a href="../../index.html">« Quay lại Repo</a>
     </div>
-    <p>Allows you to downgrade/upgrade apps in the AppStore, block updates, bypass 200MB download limit, disable search ads &amp; disable app thinning.</p>
-    <ul>
-      <li><strong>Rootful Mirror (<code>iphoneos-arm</code>)</strong>: Bản gốc nguyên bản từ <code>cokepokes.github.io</code>.</li>
-    </ul>
-  </div>
 
-  <div class="box">
-    <h3>Ảnh chụp màn hình</h3>
-    <img class="shot" src="{{BASE_URL}}/depictions/assets/appstoreplus/screenshot1.jpeg" alt="AppStore++ Screenshot" />
-  </div>
+    <fieldset>
+      <legend>Ảnh chụp màn hình</legend>
+      <img class="shot" src="../assets/appstoreplus/screenshot1.jpeg" alt="AppStore++ Screenshot" />
+    </fieldset>
 
-  <div class="box">
-    <h3>Thay đổi trong 0.10.1-5</h3>
-    <ul>
-      <li>Updated API access.</li>
-      <li>Fixed arm64e devices on iOS 13 and lower.</li>
-    </ul>
-  </div>
-
-  <div class="box">
-    <a href="https://twitter.com/CokePokes">Find CokePokes on Twitter / X →</a>
+    <fieldset>
+      <legend>Thay đổi trong 0.10.1-5</legend>
+      <ul>
+        <li>Updated API access.</li>
+        <li>Fixed arm64e devices on iOS 13 and lower.</li>
+      </ul>
+    </fieldset>
   </div>
 </body>
 </html>
